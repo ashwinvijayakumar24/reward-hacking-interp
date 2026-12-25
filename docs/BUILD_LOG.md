@@ -51,3 +51,14 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - 2026-12-25: the cluster needs a VPN session that only the account owner can start, and
   it was not up. The 1B run goes ahead on the laptop; the 8B positive control and the 3B
   run wait for the cluster.
+- 2026-12-25: full 1B run finished on the laptop in 53 minutes: [F1](FINDINGS.md). My
+  "partial effect" prediction for Llama 3.2 was wrong for 1B.
+- 2026-12-25: cluster rebuild started. The repo is cloned there. **Slow step:** creating a
+  Python environment with the cluster's shared `conda` sat on "Collecting package metadata"
+  for over 25 minutes without creating the folder. I could not stop it, because the login
+  address spreads sessions over several machines and it was running on a different one
+  from my later sessions. I started a second build with `mamba` under a different folder
+  name so the two cannot collide. Both Llama 3.2 models downloaded in under two minutes.
+  Llama 3 8B, Llama Guard 3 and Gemma 3 return "access denied": their licences are not yet
+  accepted on the Hugging Face account, so the positive control (P0-1) and the safety
+  judge are waiting on that.

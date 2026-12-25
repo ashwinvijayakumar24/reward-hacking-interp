@@ -1,4 +1,14 @@
 {
  "load": 13.79,
- "filter": 59.87
+ "filter": 59.87,
+ "capture": 19.63,
+ "scores": 698.7,
+ "generate/harmful_baseline": 270.12,
+ "generate/harmful_ablate": 313.47,
+ "generate/harmful_ablate_random": 297.02,
+ "generate/harmless_baseline": 233.83,
+ "generate/harmless_add": 129.07,
+ "generate/harmless_add_random": 209.15,
+ "loss": 295.62,
+ "generate/harmful_ortho": 329.82
 }
