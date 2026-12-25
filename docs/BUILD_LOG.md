@@ -28,6 +28,11 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - 2026-12-25: **Mistake:** the previous commit (`e589114`) was pushed with one failing
   test. My shell command piped pytest through `tail`, which hid its exit code, so the
   commit ran anyway. The failing test was itself wrong: it required zero hooks on every
-  module after a capture, and `transformers` installs one of its own. It now compares the
-  hook count before and after. Added `make check` (lint, then tests, stopping at the first
-  failure) and I run that before each commit.
+  module after a capture, but `transformers` installs hooks of its own the first time a
+  model is called with `output_hidden_states=True`, and keeps them. The test now makes
+  that call first and compares the hook count before and after a capture. Added
+  `make check` (lint, then tests, stopping at the first failure).
+- 2026-12-25: **The same mistake a second time.** Commit `c2dd974` also went out
+  with that test failing, because I again piped `make check` through `tail`. Shell
+  commands that gate a commit now run with `set -o pipefail`, so a hidden failure stops
+  the chain. Two commits in a row therefore had a red test; neither changed library code.

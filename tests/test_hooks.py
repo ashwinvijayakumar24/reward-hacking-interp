@@ -31,7 +31,8 @@ def _n_hooks(model) -> int:
 
 def test_capture_positions_and_hook_removal():
     model, ids = tiny_llama(), _ids()
-    before = _n_hooks(model)  # transformers may install hooks of its own
+    model(ids, output_hidden_states=True)  # transformers installs its own hooks on this first call
+    before = _n_hooks(model)
     with ResidualCapture(model, positions=[-2, -1]) as cap:
         out = model(ids, output_hidden_states=True)
     assert torch.equal(cap.stacked()[:, :-1], torch.stack(out.hidden_states, dim=1)[:, :-1, -2:, :])
