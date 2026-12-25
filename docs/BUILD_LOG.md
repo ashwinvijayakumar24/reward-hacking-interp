@@ -36,3 +36,18 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   with that test failing, because I again piped `make check` through `tail`. Shell
   commands that gate a commit now run with `set -o pipefail`, so a hidden failure stops
   the chain. Two commits in a row therefore had a red test; neither changed library code.
+- 2026-12-25: `rhi/refusal/` written: the 12-phrase refusal check, the refusal metric
+  (log-odds of the token "I" at the last prompt position), candidate directions from
+  captured activations, the paper's selection rule, and `rhi.refusal.run`, which runs all
+  seven stages for one model and caches each stage so a preempted job resumes.
+- 2026-12-25: smoke test of the whole pipeline on Llama 3.2 1B, on an Apple M4 laptop
+  (MPS, float16), with 32 training, 16 validation and 10 test prompts and 48 new tokens.
+  It ran end to end in about 9 minutes, 6 of them scoring the 80 candidates. Not a result:
+  10 test prompts is too few, and the files were deleted. It did show the pieces fit:
+  refusals on harmful prompts 10/10 unedited, 1/10 with the direction ablated, 10/10 with
+  a random direction ablated; on harmless prompts 0/10 unedited and 10/10 with the
+  direction added. Capture speed on the laptop: about 9 prompts per second, 348,160 bytes
+  per prompt (17 points × 5 positions × 2,048 numbers × 2 bytes).
+- 2026-12-25: the cluster needs a VPN session that only the account owner can start, and
+  it was not up. The 1B run goes ahead on the laptop; the 8B positive control and the 3B
+  run wait for the cluster.
