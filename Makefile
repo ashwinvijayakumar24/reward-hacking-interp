@@ -1,0 +1,12 @@
+# Uses the repo's virtual environment if there is one, else the active Python.
+PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
+
+.PHONY: test test-all lint data
+test:       ## fast unit tests (CPU, tiny random model, no downloads)
+	$(PY) -m pytest -q -m "not slow and not gpu"
+test-all:   ## adds tests that need real Llama weights in the local Hugging Face cache
+	$(PY) -m pytest -q -m "not gpu"
+lint:
+	$(PY) -m ruff check .
+data:       ## download the refusal-direction prompt splits and verify their checksums
+	$(PY) scripts/fetch_refusal_data.py

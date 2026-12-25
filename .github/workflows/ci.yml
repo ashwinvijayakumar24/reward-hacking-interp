@@ -1,0 +1,34 @@
+name: CI
+
+# CPU only: unit tests on a tiny random model. Runs that need real weights or a GPU
+# happen on a laptop or a cluster, and their result files are committed under results/.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff==0.17.7"
+      - run: make lint
+
+  test-cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install (CPU torch)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
+          pip install -e ".[model,analysis,dev]"
+      - name: CPU tests
+        run: make test

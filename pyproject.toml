@@ -1,0 +1,36 @@
+[project]
+name = "rhi"
+version = "0.1.0"
+description = "Reward-hacking interpretability: a small model that learns to cheat a code grader, studied with activation capture, probes, steering and monitors"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["numpy>=1.26", "safetensors>=0.4"]
+
+[project.optional-dependencies]
+# On the cluster, torch comes from the CUDA wheels; these pins match what was tested.
+model = ["torch==2.13.0", "transformers==5.17.0"]
+analysis = ["scikit-learn>=1.5", "matplotlib>=3.8"]
+dev = ["pytest>=8.0", "ruff==0.17.7"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["rhi*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: needs real model weights or minutes of compute",
+    "gpu: needs CUDA",
+]

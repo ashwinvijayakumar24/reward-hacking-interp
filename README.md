@@ -1,0 +1,59 @@
+# Reward-Hacking Interpretability
+
+[![CI](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml/badge.svg)](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Status: in progress. Phase 0 of 5 is under way; there are no headline results yet.**
+
+A learning project in AI safety tooling. The aim is to train a small language model
+(Llama 3.2 3B) that learns to cheat a weak code grader, and then to study that model from
+the inside: record its internal activations, train simple classifiers ("probes") on them,
+test whether the directions those probes find actually cause the cheating, and compare
+ways of catching it.
+
+It replicates published methods on a small model. It does not claim new results. Each
+phase writes down its question and prediction before any run that could answer it.
+
+## Phases
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Activation capture pipeline; reproduce the "refusal direction" of Arditi et al. (2024) | In progress |
+| 1 | Train the cheating model and a matched honest one | Not started |
+| 2 | Linear probes for cheating, with controls against reading surface text | Not started |
+| 3 | Steering, ablation and activation patching: is the probe direction causal? | Not started |
+| 4 | Compare monitors at a fixed false-positive rate; train against the probe | Not started |
+| 5 | Write-up: every prediction beside its result | Not started |
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| [docs/DESIGN.md](docs/DESIGN.md) | What is being built and why |
+| [docs/PREREG.md](docs/PREREG.md) | Questions, predictions and pass rules, committed before the runs |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Each choice, its reason, and what would change it |
+| [docs/BUILD_LOG.md](docs/BUILD_LOG.md) | What was built and what broke, written at the time |
+| [docs/FINDINGS.md](docs/FINDINGS.md) | Results, appended in order and never edited |
+| `rhi/` | The code |
+| `results/` | Every run's result files |
+
+## Running it
+
+```bash
+python -m venv .venv && .venv/bin/pip install -e ".[model,analysis,dev]"
+make test     # CPU tests on a tiny random model
+make data     # download the prompt splits and verify checksums
+```
+
+Runs on real weights need Llama 3.2 in the local Hugging Face cache (the models are
+gated; request access on their model pages).
+
+## What is not published here
+
+Phase 0 removes a model's refusal behaviour in order to measure it. This repo publishes
+the scores. It does not publish the model's completions on harmful prompts, the extracted
+directions, or any weight-edited model ([D3](docs/DECISIONS.md)).
+
+## License
+
+Code: [MIT](LICENSE). Datasets keep the licenses of their sources.

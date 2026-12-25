@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local environment
+.env
+.DS_Store
+
+# Raw job logs. The result files a job writes go in results/ and ARE committed.
+logs/
+slurm-*.out
+*.log
+
+# Private working notes: plan, study guides, cluster details. Never committed.
+private/
+
+# Downloaded datasets. scripts/fetch_refusal_data.py rebuilds them and checks their
+# checksums against data/refusal/manifest.json, which is committed.
+data/raw/
+data/refusal/*.json
+!data/refusal/manifest.json
+
+# Things that must not be published (docs/DECISIONS.md D3): model completions on harmful
+# prompts, extracted directions, weight-edited models, and activation shards (large).
+artifacts/
+*.safetensors
+*.gguf
