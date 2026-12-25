@@ -29,7 +29,7 @@ export RHI_MODELS=$STORE/models
 export HF_HOME=$STORE/.hf_cache
 export HF_HUB_OFFLINE=1
 export PYTHONUNBUFFERED=1
-PY=${PY:-$STORE/envs/rhi/bin/python}
+PY=${PY:-$STORE/envs/rhi_m/bin/python}
 module load cuda/12.9.1 2>/dev/null || true
 
 cd "$SLURM_SUBMIT_DIR"
@@ -39,8 +39,11 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
 resubmit() {
   [ -e NO_RESUBMIT ] && { echo "NO_RESUBMIT present: not resubmitting"; return; }
-  sbatch --dependency=afterany:"$SLURM_JOB_ID" --partition="$SLURM_JOB_PARTITION" \
-         --gres="gpu:${SLURM_JOB_GPUS:+1}" --time=02:00:00 "$0" "$@" || echo "resubmit failed"
+  # Slurm runs a copy of this script, so resubmit the repo's file, with the same GPU type.
+  local gpu=${SLURM_JOB_PARTITION#gpu-}
+  sbatch --dependency=afterany:"$SLURM_JOB_ID" --partition="$SLURM_JOB_PARTITION" --gres="gpu:$gpu:1" \
+         --cpus-per-task="$SLURM_CPUS_PER_TASK" --mem="${SLURM_MEM_PER_NODE}M" \
+         scripts/slurm/job.sbatch "$@" || echo "resubmit failed"
 }
 stopping=0
 on_signal() { stopping=1; echo "signal at $(date -Is): asking the module to stop"; kill -TERM "$child" 2>/dev/null; }
