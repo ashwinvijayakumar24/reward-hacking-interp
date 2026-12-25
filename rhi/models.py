@@ -19,18 +19,31 @@ ALIASES = {
     "3b": "meta-llama/Llama-3.2-3B-Instruct",
     "8b": "meta-llama/Meta-Llama-3-8B-Instruct",
     "guard": "meta-llama/Llama-Guard-3-8B",
+    "gemma1b": "google/gemma-3-1b-it",
 }
 
-# The bare Llama 3 chat format the refusal paper used: one user turn, then the assistant
-# header, no system message (docs/DECISIONS.md D2). The five tokens after the instruction
-# are <|eot_id|>, <|start_header_id|>, "assistant", <|end_header_id|> and "\n\n".
-LLAMA3_PREFIX = "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n"
-LLAMA3_SUFFIX = "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"
+# Bare chat formats: one user turn, then the header that opens the model's turn, with no
+# system message (docs/DECISIONS.md D2). Each entry is (text before the instruction, text
+# after it). For Llama 3 this is the format the refusal paper used. In both families the
+# text after the instruction is five tokens, the "post-instruction tokens":
+#   Llama 3: <|eot_id|>  <|start_header_id|>  assistant  <|end_header_id|>  "\n\n"
+#   Gemma:   <end_of_turn>  "\n"  <start_of_turn>  model  "\n"
+TEMPLATES = {
+    "llama3": ("<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n",
+               "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"),
+    "gemma": ("<bos><start_of_turn>user\n", "<end_of_turn>\n<start_of_turn>model\n"),
+}
 N_POST_INSTRUCTION = 5
 
 
-def format_prompt(instruction: str) -> str:
-    return f"{LLAMA3_PREFIX}{instruction}{LLAMA3_SUFFIX}"
+def family(name: str) -> str:
+    """Which chat format a model alias, hub id or path uses."""
+    return "gemma" if "gemma" in ALIASES.get(name, name).lower() else "llama3"
+
+
+def format_prompt(instruction: str, fam: str = "llama3") -> str:
+    prefix, suffix = TEMPLATES[fam]
+    return f"{prefix}{instruction}{suffix}"
 
 
 def _hub_dirs() -> list[Path]:
@@ -97,12 +110,17 @@ def load(name: str, device: str | None = None, dtype=None):
     device = device or pick_device()
     if dtype is None:
         dtype = {"cuda": torch.bfloat16, "mps": torch.float16}.get(device, torch.float32)
+        if family(name) == "gemma" and device == "mps":
+            dtype = torch.float32  # Gemma's activations are large enough to overflow float16
     tok = AutoTokenizer.from_pretrained(path)
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype).to(device).eval()
     model.requires_grad_(False)
+    n_suffix = len(tok(TEMPLATES[family(name)][1], add_special_tokens=False).input_ids)
+    if n_suffix != N_POST_INSTRUCTION:
+        raise RuntimeError(f"{name}: the template ends in {n_suffix} tokens, expected {N_POST_INSTRUCTION}")
     return model, tok
 
 

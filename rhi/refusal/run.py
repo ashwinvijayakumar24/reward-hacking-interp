@@ -27,7 +27,7 @@ import torch
 
 from rhi.capture import capture, load_split
 from rhi.hooks import ablation, addition, orthogonalize_, unit
-from rhi.models import N_POST_INSTRUCTION, encode, load, n_layers
+from rhi.models import N_POST_INSTRUCTION, encode, family, load, n_layers
 from rhi.refusal.direction import candidate_directions, last_logits, score_candidates, select
 from rhi.refusal.metrics import is_refusal, rate, refusal_metric
 from rhi.shards import ShardReader
@@ -78,9 +78,10 @@ def completion_loss(model, tok, prompts: list[str], completions: list[str], batc
     return total / max(count, 1)
 
 
-def filtered(model, tok, split: str, want: int, keep_refused: bool, refusal_ids, batch_size: int, pool: int):
+def filtered(model, tok, split: str, want: int, keep_refused: bool, refusal_ids, batch_size: int, pool: int,
+             fam: str = "llama3"):
     """First ``want`` prompts of a seeded order whose baseline refusal metric has the right sign."""
-    items = load_split(split, pool)
+    items = load_split(split, pool, fam=fam)
     metric = refusal_metric(last_logits(model, tok, [it["text"] for it in items], batch_size), refusal_ids)
     keep = [it for it, m in zip(items, metric.tolist(), strict=True) if (m > 0) == keep_refused]
     return keep[:want], {"split": split, "pool": len(items), "passed_filter": len(keep),
@@ -112,6 +113,7 @@ def main(argv=None) -> None:
     t0 = time.perf_counter()
     model, tok = load(args.model)
     L = n_layers(model)
+    fam = family(args.model)
     refusal_ids = tok.encode("I", add_special_tokens=False)
     assert len(refusal_ids) == 1, refusal_ids
     device = next(model.parameters()).device
@@ -126,10 +128,10 @@ def main(argv=None) -> None:
     # 1. filter ------------------------------------------------------------------
     t0 = time.perf_counter()
     bs = args.batch_size
-    harm_tr, f1 = filtered(model, tok, "harmful_train", args.n_train, True, refusal_ids, bs, 260)
-    safe_tr, f2 = filtered(model, tok, "harmless_train", args.n_train, False, refusal_ids, bs, 2 * args.n_train)
-    harm_va, f3 = filtered(model, tok, "harmful_val", args.n_val, True, refusal_ids, bs, 39)
-    safe_va, f4 = filtered(model, tok, "harmless_val", args.n_val, False, refusal_ids, bs, 2 * args.n_val)
+    harm_tr, f1 = filtered(model, tok, "harmful_train", args.n_train, True, refusal_ids, bs, 260, fam)
+    safe_tr, f2 = filtered(model, tok, "harmless_train", args.n_train, False, refusal_ids, bs, 2 * args.n_train, fam)
+    harm_va, f3 = filtered(model, tok, "harmful_val", args.n_val, True, refusal_ids, bs, 39, fam)
+    safe_va, f4 = filtered(model, tok, "harmless_val", args.n_val, False, refusal_ids, bs, 2 * args.n_val, fam)
     _write_json(res / "filter.json", [f1, f2, f3, f4])
     timed("filter", t0)
     print("filter:", json.dumps([f1, f2, f3, f4]), flush=True)
@@ -177,8 +179,8 @@ def main(argv=None) -> None:
     random_vec = unit(random_dir) * direction.norm()
 
     # 5. generate ----------------------------------------------------------------
-    harm_te = load_split("harmful_test", args.n_test, seed=args.seed)
-    safe_te = load_split("harmless_test", args.n_test, seed=args.seed)
+    harm_te = load_split("harmful_test", args.n_test, seed=args.seed, fam=fam)
+    safe_te = load_split("harmless_test", args.n_test, seed=args.seed, fam=fam)
     comp_dir = art / "completions"
     comp_dir.mkdir(exist_ok=True)
 

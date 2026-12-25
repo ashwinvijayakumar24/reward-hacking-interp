@@ -51,3 +51,34 @@ harmful prompts.
 - Captured activations equal the model's own `output_hidden_states`.
 - A capture killed midway and restarted produces the same files as an uninterrupted one.
 - Two captures of the same prompts are bit-identical.
+
+## Phase 0 side look: the refusal direction through a sparse autoencoder
+
+Committed 2026-12-25, before Gemma 3 1B was run. By this time F1 (Llama 3.2 1B) was known,
+so S-1 is informed by it.
+
+**Background.** A sparse autoencoder rewrites an activation as a sum of a few features from
+a large learned dictionary. Gemma Scope 2 publishes such dictionaries for Gemma 3 1B at
+layers 7, 13, 17 and 22. I use the 16,384-feature ones with a target of about 60 active
+features per token.
+
+**Method.** Run the phase 0 method unchanged on Gemma 3 1B. At each dictionary layer, take
+the difference-of-means direction at the selected token position, and compare it with the
+dictionary. "Top k features" means the k features whose mean activation differs most
+between harmful and harmless prompts.
+
+**S-1.** Ablating the selected direction cuts Gemma 3 1B's refusal rate on harmful prompts
+to 20% or below.
+
+**S-2.** The dictionaries describe these activations acceptably: fraction of variance
+unexplained below 0.3 at the selected position, at all four layers.
+
+**S-3.** The direction is not a single feature: its largest cosine with any one feature's
+direction is below 0.5 at every layer. But a few features rebuild it: the top 20 give a
+cosine above 0.7 with it, at the best layer.
+
+**S-4.** Causally, one feature is not enough and twenty nearly are. At the best layer,
+ablating the top single feature's direction gives under half of the full direction's drop
+in the refusal metric, and ablating the top-20 rebuild gives at least 70% of it.
+"Best layer" is the dictionary layer where ablating the full direction lowers the metric
+most.

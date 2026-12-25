@@ -23,7 +23,7 @@ from pathlib import Path
 import torch
 
 from rhi.hooks import ResidualCapture
-from rhi.models import N_POST_INSTRUCTION, encode, format_prompt, load, n_layers
+from rhi.models import N_POST_INSTRUCTION, encode, family, format_prompt, load, n_layers
 from rhi.shards import ShardWriter
 
 EXIT_PREEMPTED = 75  # the job script resubmits on this exit code
@@ -77,7 +77,7 @@ def capture(model, tok, items: list[dict], out_dir: str | Path, positions: list[
     return stats
 
 
-def load_split(name: str, n: int | None = None, seed: int = 0) -> list[dict]:
+def load_split(name: str, n: int | None = None, seed: int = 0, fam: str = "llama3") -> list[dict]:
     """Prompts from data/refusal/<name>.json as capture items, in a seeded order."""
     import random
 
@@ -88,7 +88,7 @@ def load_split(name: str, n: int | None = None, seed: int = 0) -> list[dict]:
     if n is not None:
         order = order[:n]
     return [{"id": f"{name}/{i}", "instruction": rows[i]["instruction"],
-             "text": format_prompt(rows[i]["instruction"])} for i in order]
+             "text": format_prompt(rows[i]["instruction"], fam)} for i in order]
 
 
 def main(argv=None) -> None:
@@ -106,7 +106,7 @@ def main(argv=None) -> None:
         signal.signal(sig, lambda *_: stop.update(now=True))
     model, tok = load(args.model)
     positions = list(range(-N_POST_INSTRUCTION, 0))
-    stats = capture(model, tok, load_split(args.split, args.n), args.out, positions,
+    stats = capture(model, tok, load_split(args.split, args.n, fam=family(args.model)), args.out, positions,
                     batch_size=args.batch_size, shard_size=args.shard_size, model_name=args.model,
                     should_stop=lambda: stop["now"])
     print(json.dumps(stats))

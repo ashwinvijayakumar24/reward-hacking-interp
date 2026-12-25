@@ -1,0 +1,24 @@
+{
+ "model": "3b",
+ "tag": "llama32_3b_mps",
+ "n_layers": 28,
+ "d_model": 3072,
+ "device": "mps:0",
+ "gpu": "arm64",
+ "dtype": "torch.float16",
+ "torch": "2.13.0",
+ "refusal_token_ids": [
+  40
+ ],
+ "args": {
+  "model": "3b",
+  "tag": "llama32_3b_mps",
+  "n_train": 128,
+  "n_val": 32,
+  "n_test": 100,
+  "max_new_tokens": 256,
+  "batch_size": 16,
+  "gen_batch_size": 20,
+  "seed": 0
+ }
+}
