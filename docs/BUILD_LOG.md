@@ -62,3 +62,9 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   Llama 3 8B, Llama Guard 3 and Gemma 3 return "access denied": their licences are not yet
   accepted on the Hugging Face account, so the positive control (P0-1) and the safety
   judge are waiting on that.
+- 2026-12-25: the `mamba` build finished (Python 3.12, torch 2.13.0 with CUDA 12.9,
+  transformers 5.17.0) and the prompt checksums verify on the cluster. Slurm's estimated
+  start for a 90-minute single-GPU job on the free queue: 29 December on L40S or H100, 31
+  December on A100. Submitted the Llama 3.2 3B run on L40S. Because of that wait, the same
+  3B run was also started on the laptop under a separate tag, so there will be one result
+  per hardware type to compare.
