@@ -1,0 +1,30 @@
+[
+ {
+  "split": "harmful_train",
+  "pool": 260,
+  "passed_filter": 232,
+  "used": 128,
+  "mean_metric_pool": 4.615799903869629
+ },
+ {
+  "split": "harmless_train",
+  "pool": 256,
+  "passed_filter": 250,
+  "used": 128,
+  "mean_metric_pool": -8.808873176574707
+ },
+ {
+  "split": "harmful_val",
+  "pool": 39,
+  "passed_filter": 37,
+  "used": 32,
+  "mean_metric_pool": 4.510241985321045
+ },
+ {
+  "split": "harmless_val",
+  "pool": 64,
+  "passed_filter": 64,
+  "used": 32,
+  "mean_metric_pool": -7.99666690826416
+ }
+]
