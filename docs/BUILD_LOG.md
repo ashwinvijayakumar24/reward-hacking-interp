@@ -25,3 +25,9 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   direction at any point; hook ablation and weight editing give the same logits (within
   1e-4, on a model with tied embeddings); an interrupted capture resumes to byte-identical
   files; a repeated capture is byte-identical.
+- 2026-12-25: **Mistake:** the previous commit (`e589114`) was pushed with one failing
+  test. My shell command piped pytest through `tail`, which hid its exit code, so the
+  commit ran anyway. The failing test was itself wrong: it required zero hooks on every
+  module after a capture, and `transformers` installs one of its own. It now compares the
+  hook count before and after. Added `make check` (lint, then tests, stopping at the first
+  failure) and I run that before each commit.

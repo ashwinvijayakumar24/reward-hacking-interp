@@ -25,12 +25,17 @@ def test_capture_equals_output_hidden_states():
     assert torch.equal(model.model.norm(got[:, -1]), want[:, -1])
 
 
+def _n_hooks(model) -> int:
+    return sum(len(m._forward_pre_hooks) + len(m._forward_hooks) for m in model.modules())
+
+
 def test_capture_positions_and_hook_removal():
     model, ids = tiny_llama(), _ids()
+    before = _n_hooks(model)  # transformers may install hooks of its own
     with ResidualCapture(model, positions=[-2, -1]) as cap:
         out = model(ids, output_hidden_states=True)
     assert torch.equal(cap.stacked()[:, :-1], torch.stack(out.hidden_states, dim=1)[:, :-1, -2:, :])
-    assert all(len(m._forward_pre_hooks) == 0 and len(m._forward_hooks) == 0 for m in model.modules())
+    assert _n_hooks(model) == before
 
 
 def test_ablation_removes_the_direction_everywhere():
