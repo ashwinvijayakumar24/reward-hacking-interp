@@ -41,6 +41,8 @@ second implementation to check the first.
 
 ## D5. Residual-stream indexing
 "Point p" is the residual stream at the input of block p, for p = 0 to L−1, and point L is
-the output of the last block, before the final norm. Point 0 is the token embedding. This
-matches `output_hidden_states` from Hugging Face, which makes the capture testable against
-the model's own output.
+the output of the last block, before the final norm. Point 0 is the token embedding.
+Points 0 to L−1 equal `output_hidden_states` from Hugging Face, which makes the capture
+testable against the model's own output. Point L does not: `transformers` 5.17 applies the
+final norm to its last hidden state. (Corrected 2026-12-25 after a test showed it; the
+first version of this entry claimed all L+1 points match.)

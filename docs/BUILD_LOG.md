@@ -16,3 +16,12 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   `<|end_header_id|>`, a double newline), and "I" is the single token 40, as in the paper.
   Llama 3.2 1B has 16 layers of width 2,048 and ties its output layer to its embedding,
   which matters for weight editing.
+- 2026-12-25: `rhi/hooks.py`, `rhi/shards.py`, `rhi/capture.py` written, with tests on a
+  tiny random Llama. **Mistake caught by a test:** I assumed all L+1 captured points equal
+  Hugging Face's `output_hidden_states`. The last one does not, because `transformers`
+  applies the final norm to its last hidden state. The capture was right and my
+  expectation was wrong; D5 and the test now say so. Tests that pass: capture equals the
+  model's hidden states at points 0 to L−1; ablation leaves no component along the
+  direction at any point; hook ablation and weight editing give the same logits (within
+  1e-4, on a model with tied embeddings); an interrupted capture resumes to byte-identical
+  files; a repeated capture is byte-identical.

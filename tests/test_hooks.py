@@ -1,0 +1,71 @@
+import torch
+
+from rhi.hooks import ResidualCapture, ablation, addition, orthogonalize_, unit
+from tests._tiny import tiny_llama
+
+
+def _ids(batch=2, seq=12, seed=1):
+    return torch.randint(1, 128, (batch, seq), generator=torch.Generator().manual_seed(seed))
+
+
+def _direction(seed=3, d=64):
+    return torch.randn(d, generator=torch.Generator().manual_seed(seed))
+
+
+def test_capture_equals_output_hidden_states():
+    model, ids = tiny_llama(), _ids()
+    with ResidualCapture(model) as cap:
+        out = model(ids, output_hidden_states=True)
+    got = cap.stacked()  # [B, L + 1, T, d]
+    want = torch.stack(out.hidden_states, dim=1)
+    assert got.shape == want.shape == (2, 4, 12, 64)
+    assert torch.equal(got[:, :-1], want[:, :-1])
+    # transformers applies the final norm to its last hidden state; point L is before it
+    assert not torch.equal(got[:, -1], want[:, -1])
+    assert torch.equal(model.model.norm(got[:, -1]), want[:, -1])
+
+
+def test_capture_positions_and_hook_removal():
+    model, ids = tiny_llama(), _ids()
+    with ResidualCapture(model, positions=[-2, -1]) as cap:
+        out = model(ids, output_hidden_states=True)
+    assert torch.equal(cap.stacked()[:, :-1], torch.stack(out.hidden_states, dim=1)[:, :-1, -2:, :])
+    assert all(len(m._forward_pre_hooks) == 0 and len(m._forward_hooks) == 0 for m in model.modules())
+
+
+def test_ablation_removes_the_direction_everywhere():
+    model, ids, r = tiny_llama(), _ids(), _direction()
+    with ablation(model, r), ResidualCapture(model) as cap:
+        model(ids)
+    along = cap.stacked() @ unit(r)
+    assert along.abs().max() < 1e-4
+    with ResidualCapture(model) as cap:  # hooks are gone: the component is back
+        model(ids)
+    assert (cap.stacked() @ unit(r)).abs().max() > 1e-2
+
+
+def test_addition_shifts_one_point_only():
+    model, ids, v = tiny_llama(), _ids(), _direction()
+    with ResidualCapture(model) as base:
+        model(ids)
+    with addition(model, layer=1, vector=v, coef=2.0), ResidualCapture(model) as cap:
+        model(ids)
+    b, a = base.stacked(), cap.stacked()
+    assert torch.equal(a[:, 0], b[:, 0])  # before the edit
+    assert torch.allclose(a[:, 1], b[:, 1] + 2.0 * v, atol=1e-5)  # at the edit
+    assert not torch.allclose(a[:, 2], b[:, 2], atol=1e-3)  # and it propagates
+
+
+def test_orthogonalized_weights_match_hook_ablation():
+    model, ids, r = tiny_llama(), _ids(), _direction()
+    assert model.get_output_embeddings().weight is model.get_input_embeddings().weight  # tied, like Llama 3.2 1B
+    with ablation(model, r):
+        want = model(ids).logits
+    plain = model(ids).logits
+    orthogonalize_(model, r)
+    got = model(ids).logits
+    assert torch.allclose(got, want, atol=1e-4)
+    assert not torch.allclose(got, plain, atol=1e-2)
+    # the output layer was untied and left alone; the embedding can no longer write along r
+    assert model.get_output_embeddings().weight is not model.get_input_embeddings().weight
+    assert (model.get_input_embeddings().weight @ unit(r)).abs().max() < 1e-5
