@@ -68,3 +68,15 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   December on A100. Submitted the Llama 3.2 3B run on L40S. Because of that wait, the same
   3B run was also started on the laptop under a separate tag, so there will be one result
   per hardware type to compare.
+- 2026-12-25: access to Gemma 3 1B, Llama 3 8B and Llama Guard 3 came through after a false
+  start: the first licence requests had not registered on the account, which the account's
+  gated-repository page showed. Gemma was downloaded on the cluster and copied to the
+  laptop, because the laptop's saved access token had expired. Mistake: my wait loop for
+  that download gave up after five minutes and copied a half-finished folder, so the first
+  load failed with "not downloaded". The loader's completion-marker check caught it; a
+  second copy fixed it.
+- 2026-12-25: cancelled my own queued 3B job, which held older code, and submitted four
+  jobs on the free queue: the 3B run, the Llama 3 8B positive control, and a Llama Guard
+  judge job after each. The judge now accepts either message format Llama Guard templates
+  use and stops with an error if the verdict is not "safe" or "unsafe". It is still
+  untested on the real model; its first job is the test.
