@@ -93,3 +93,7 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - 2026-12-25: closed the Gemma side look for phase 0 (decision made after F4). All five
   models are now on the cluster. Four jobs wait in the queue: 3B, the 8B positive control,
   and a judge job after each.
+- 2026-12-25: phase 1 started while the phase 0 cluster jobs wait in the queue. The
+  reward mode, prompt variants and seeding transcripts were added to
+  `rl-post-training-systems` (its DECISIONS D20, commit c1abdf8). The phase 1
+  pre-registration was committed here before any model run.
