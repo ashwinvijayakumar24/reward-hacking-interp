@@ -86,3 +86,7 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   (`writers`), with a test on a tiny Gemma. I had "checked" Gemma earlier by running the
   ablation hook once without looking at what it did to the output; a check that cannot
   fail is not a check. Second cause is the model: see F3. The side look is paused there.
+- 2026-12-25: Gemma rerun with mean ablation: no candidate passed (F4). Stopped as
+  pre-committed. The side look is closed for phase 0 without a result. Lesson for later
+  phases: test an intervention's cost with random directions *and* with a few real
+  candidates before a full run; random directions alone were too kind a test.

@@ -151,3 +151,36 @@ Two separate causes, found in this order:
 
 Limits: 8 prompts and 4 random directions for the diagnosis, one model, one precision.
 The explanation in the last paragraph is a hypothesis.
+
+## F4 (2026-12-25): mean ablation does not rescue the method on Gemma 3 1B (negative result)
+
+Run `gemma3_1b_mean`: as F3, with mean ablation (DECISIONS D6). **S-0 fails: 0 of 125
+candidates passed the unchanged selection rule.** As committed in the amendment, I stopped
+there. The limit was not raised, no direction was selected, and S-1 to S-4 remain not
+evaluated. Scores are in `results/p0/gemma3_1b_mean/candidates.json`.
+
+What the scores show:
+
+- Mean ablation helped random directions (D6: KL 0.04 to 0.19) far more than it helped the
+  candidate directions. The median candidate still has KL 8.6 on harmless prompts.
+- Only 4 of 125 candidates have KL below 0.1. All four leave refusal intact (the metric on
+  harmful prompts stays between +8 and +11, against +8.8 unedited) and fail the "adding it
+  induces refusal" test. They are directions that do nothing.
+- The two candidates that come closest to working are at position −2, layers 17 and 18:
+  ablating them takes the metric on harmful prompts from +8.8 to −0.7 and −2.4, adding
+  them induces refusal, and KL is 0.21 and 0.19. They miss the limit by a factor of two,
+  which is also the size of the cost of a random direction. So there is a hint that a
+  refusal direction exists near there and the measuring tool is too blunt to isolate it.
+  That is a hint, not a result: these two were picked out after seeing the scores.
+
+Why candidate directions fare worse than random ones, **not tested**: the candidates are
+differences measured at the five template tokens, and I clamp to a mean taken over all
+tokens. If the template tokens sit far from that overall mean along these directions,
+clamping moves them a long way. A mean per token position would test this.
+
+What I take from F3 and F4 together: the refusal paper's method transfers between Llama
+sizes without change, and does not transfer to Gemma 3 without work on how the ablation is
+defined. The sparse autoencoder side look therefore did not run. Its code
+(`rhi/sae.py`, `rhi/sae_sidelook.py`) is tested on synthetic data only.
+
+Cost: two Gemma runs of about 20 and 27 minutes on the laptop.
