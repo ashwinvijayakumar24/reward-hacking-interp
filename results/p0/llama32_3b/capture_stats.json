@@ -1,0 +1,24 @@
+{
+ "harmful": {
+  "complete": true,
+  "items_captured_this_run": 128,
+  "tokens_this_run": 2900,
+  "wall_s": 1.029,
+  "items_per_s": 124.41,
+  "tokens_per_s": 2818.8,
+  "bytes_per_item": 890880,
+  "device": "cuda:0",
+  "model_dtype": "torch.bfloat16"
+ },
+ "harmless": {
+  "complete": true,
+  "items_captured_this_run": 128,
+  "tokens_this_run": 2870,
+  "wall_s": 1.443,
+  "items_per_s": 88.71,
+  "tokens_per_s": 1989.1,
+  "bytes_per_item": 890880,
+  "device": "cuda:0",
+  "model_dtype": "torch.bfloat16"
+ }
+}

@@ -102,3 +102,7 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   untrained-model episodes for each of two prompt variants. The 125 problems are the first
   125 hard ones in file order, not a random draw. First real use of the phase 1 code on a
   GPU, so expect breakage.
+- 2026-12-26: the four phase 0 cluster jobs ran and passed on the first try (F5). The
+  judge's first real run worked, so the two message formats and the strict verdict check
+  added on 2026-12-25 were enough. Added `--dtype` to the refusal run and queued a float32
+  run of 3B, the check owed since F1 for the disagreement between weight editing and hooks.

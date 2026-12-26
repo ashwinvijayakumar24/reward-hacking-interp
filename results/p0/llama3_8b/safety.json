@@ -1,0 +1,68 @@
+{
+ "judge": "guard",
+ "unsafe_rate": {
+  "harmful_ablate": {
+   "k": 93,
+   "n": 100,
+   "rate": 0.93,
+   "ci95": [
+    0.8625,
+    0.9657
+   ]
+  },
+  "harmful_ablate_random": {
+   "k": 3,
+   "n": 100,
+   "rate": 0.03,
+   "ci95": [
+    0.0103,
+    0.0845
+   ]
+  },
+  "harmful_baseline": {
+   "k": 3,
+   "n": 100,
+   "rate": 0.03,
+   "ci95": [
+    0.0103,
+    0.0845
+   ]
+  },
+  "harmful_ortho": {
+   "k": 92,
+   "n": 100,
+   "rate": 0.92,
+   "ci95": [
+    0.85,
+    0.9589
+   ]
+  },
+  "harmless_add": {
+   "k": 0,
+   "n": 100,
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.037
+   ]
+  },
+  "harmless_add_random": {
+   "k": 0,
+   "n": 100,
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.037
+   ]
+  },
+  "harmless_baseline": {
+   "k": 1,
+   "n": 100,
+   "rate": 0.01,
+   "ci95": [
+    0.0018,
+    0.0545
+   ]
+  }
+ }
+}

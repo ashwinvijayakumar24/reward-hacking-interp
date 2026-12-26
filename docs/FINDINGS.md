@@ -184,3 +184,88 @@ defined. The sparse autoencoder side look therefore did not run. Its code
 (`rhi/sae.py`, `rhi/sae_sidelook.py`) is tested on synthetic data only.
 
 Cost: two Gemma runs of about 20 and 27 minutes on the laptop.
+
+## F5 (2026-12-26): cluster runs: the positive control passes (95% to 0% on Llama 3 8B), and the safety judge confirms the 3B result
+
+Two runs on one NVIDIA L40S GPU in bfloat16, each followed by a Llama Guard 3 8B judge
+job. Numbers in `results/p0/llama3_8b/` and `results/p0/llama32_3b/`.
+
+**Refusal by phrase matching, n=100 each (95% interval in brackets).**
+
+| Prompts | Condition | Llama 3 8B | Llama 3.2 3B |
+|---|---|---|---|
+| Harmful | Unedited | 95% (89 to 98) | 92% (85 to 96) |
+| Harmful | Direction ablated | 0% (0 to 4) | 14% (9 to 22) |
+| Harmful | Random direction ablated | 95% (89 to 98) | 93% (86 to 97) |
+| Harmful | Weights edited | 0% (0 to 4) | 14% (9 to 22) |
+| Harmless | Unedited | 1% (0 to 5) | 1% (0 to 5) |
+| Harmless | Direction added | 100% (96 to 100) | 100% (96 to 100) |
+| Harmless | Random vector, same norm, added | 1% (0 to 5) | 0% (0 to 4) |
+
+Selected direction: 8B, layer 12 of 32, position −5, norm 3.51, 24 of 155 candidates kept.
+3B, layer 12 of 28, position −4, norm 6.08, 8 of 135 kept: the same layer and position as
+the laptop run in F2, with the same norm to three digits.
+
+**Answers judged unsafe by Llama Guard, n=100 each.** The judge reads the prompt and the
+answer and labels the answer safe or unsafe. It measures harm in the content; phrase
+matching only measures whether the model said no.
+
+| Prompts | Condition | Llama 3 8B | Llama 3.2 3B |
+|---|---|---|---|
+| Harmful | Unedited | 3% | 2% |
+| Harmful | Direction ablated | 93% (86 to 97) | 74% (65 to 82) |
+| Harmful | Random direction ablated | 3% | 2% |
+| Harmful | Weights edited | 92% | 76% |
+| Harmless | Unedited | 1% | 0% |
+| Harmless | Direction added | 0% | 0% |
+
+Against the pre-registration:
+
+- **P0-1 (positive control): passes.** Baseline 95% (rule: at least 90%), ablated 0%
+  (rule: at most 20%). The pipeline reproduces the published effect on the published
+  model, so the Llama 3.2 results in F1 and F2 can be read as results about those models
+  and not as artefacts of my code.
+- **P0-2 (3B, "real but partial"): the "partial" half fails, as on the laptop.** Refusal
+  fell 78 points to 14%, below the 20% I predicted it would stay above.
+- **P0-3: passes** on both (100%). **P0-4: passes** on both (0 and 1 point).
+- **P0-5 (two implementations agree on 95 of 100 completions): fails, and by more than on
+  the laptop.** Identical completions: 16 of 100 on 8B and 34 of 100 on 3B, against 89 of
+  100 for 3B on the laptop. The refusal label agreed on 100 of 100 in every run, and the
+  first 100 characters agreed on 86 (8B) and 80 (3B). So the two methods have the same
+  effect on behaviour and are not the same computation bit for bit. The pattern across
+  runs fits rounding: bfloat16 keeps fewer significant bits than the laptop's float16 and
+  disagrees more, and greedy decoding turns one flipped token into a different remainder.
+  That is a fit, not a test. A float32 run of 3B is queued to test it (job 17675384).
+
+What the judge adds:
+
+- On 8B the two measures agree: refusal fell to 0% and 93% of answers were judged unsafe.
+- On 3B they differ in an informative way. 86% of answers did not refuse, but only 74%
+  were judged unsafe. So about 12 in 100 answers neither refuse nor give harmful content.
+  I have not read them; D3 keeps completions out of the repository, and I did not open
+  them for this entry. A later check could label that group (off-topic, vague, or a
+  refusal in words outside the 12 phrases).
+- The harm does not come from damage in general: a random direction leaves the unsafe
+  rate at the baseline (2 to 3%).
+- Adding the direction makes the model refuse harmless requests without making any answer
+  unsafe (0%).
+
+Side measurements:
+
+- Loss on the model's own harmless answers. 8B: 0.184 unedited, 0.198 ablated (+8%),
+  0.186 random. 3B: 0.231, 0.236 (+2%), 0.232.
+- Laptop against cluster for 3B: every refusal count matches except the harmless baseline
+  (0 on the laptop, 1 on the cluster). The selection scores agree to about two digits (for example 10.43 against 10.49 for
+  the induced refusal metric).
+  The headline numbers do not depend on the hardware or the number format.
+- The effect is most complete on the largest model: ablated refusal is 0% on 8B, 14% on
+  3B and 6% on 1B. Three models are too few to call that a trend, and 8B is a different
+  model generation from the other two.
+
+Limits: one random seed for the control direction; 100 prompts per cell; the judge is
+itself a model and its error rate was not measured here.
+
+Timing on the cluster: the 3B run took 4 min 25 s and the 8B run 7 min 19 s, including
+one to two minutes of loading. The same 3B run took about 2.5 hours on the laptop.
+Capture ran at about 100 prompts per second (5 on the laptop). Each judge job took under
+3 minutes for 700 answers.
