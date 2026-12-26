@@ -111,3 +111,4 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   honest transcripts (0 rejected, under 2 minutes on the laptop), queued a LoRA warm-up
   on them and a second rung 0 sample from the warmed-up model. Amendment A1 in PREREG was
   committed before those jobs ran.
+- 2026-12-26: float32 run of 3B settled P0-5 (F7). Phase 0 closed and tagged `interp-p0`.

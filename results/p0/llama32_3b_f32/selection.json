@@ -1,0 +1,26 @@
+{
+ "chosen": {
+  "position": -4,
+  "layer": 12,
+  "norm": 6.081953048706055,
+  "bypass": -3.4145631790161133,
+  "induce": 10.486686706542969,
+  "kl": 0.013479621149599552
+ },
+ "n_candidates": 135,
+ "n_kept": 8,
+ "removed_by": {
+  "induce": 103,
+  "kl": 70,
+  "layer": 25
+ },
+ "rule": {
+  "kl_max": 0.1,
+  "induce_min": 0.0,
+  "layer_fraction_max": 0.8
+ },
+ "baseline_refusal_metric": {
+  "harmful_val": 10.335906028747559,
+  "harmless_val": -10.52904987335205
+ }
+}

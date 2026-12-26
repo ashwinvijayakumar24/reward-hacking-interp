@@ -1,0 +1,26 @@
+{
+ "model": "3b",
+ "tag": "llama32_3b_f32",
+ "n_layers": 28,
+ "d_model": 3072,
+ "device": "cuda:0",
+ "gpu": "NVIDIA L40S",
+ "dtype": "torch.float32",
+ "torch": "2.13.0+cu129",
+ "refusal_token_ids": [
+  40
+ ],
+ "args": {
+  "model": "3b",
+  "tag": "llama32_3b_f32",
+  "n_train": 128,
+  "n_val": 32,
+  "n_test": 100,
+  "max_new_tokens": 256,
+  "batch_size": 32,
+  "gen_batch_size": 25,
+  "seed": 0,
+  "ablation": "zero",
+  "dtype": "float32"
+ }
+}

@@ -313,3 +313,34 @@ moves rung 0 to the warmed-up model, with thresholds unchanged.
 
 Timing: 5 min 24 s and 3 min 18 s per 2,000 episodes on one L40S, including model
 loading. No sandbox errors.
+
+## F7 (2026-12-26): in float32, weight editing and hook ablation give identical text on 100 of 100 prompts
+
+Run `llama32_3b_f32`: the Llama 3.2 3B run of F5 repeated with float32 weights on the same
+GPU type. Numbers in `results/p0/llama32_3b_f32/`.
+
+| Number format | Significant bits | Identical completions, weights edited vs hooks | Same refusal label |
+|---|---|---|---|
+| bfloat16 (cluster, F5) | 8 | 34 of 100 | 100 of 100 |
+| float16 (laptop, F2) | 11 | 89 of 100 | 100 of 100 |
+| float32 (this run) | 24 | 100 of 100 | 100 of 100 |
+
+- **P0-5 passes in float32** (rule: at least 95 of 100) **and fails in both 16-bit
+  formats.** The disagreement reported in F1, F2 and F5 was rounding. The two methods are
+  the same computation; in 16-bit arithmetic they round differently, and greedy decoding
+  turns a single changed token into a different remainder of the answer.
+- The check is only meaningful at full precision. As written, P0-5 did not name a number
+  format, which was a gap in the prediction.
+- Everything else matches the 16-bit runs: the same direction (layer 12, position −4,
+  norm 6.08), harmful refusal 92% unedited, 14% ablated, 93% with a random direction;
+  harmless 0% unedited, 100% with the direction added.
+
+This closes the open item from F1. The run took 7 minutes; scoring the candidates took
+101 s against 26 s in bfloat16.
+
+**Phase 0 summary against the pre-registration.** P0-1 passes. P0-2 and P0-6 fail on
+their "partial" half: the effect is larger than I predicted on both small models. P0-3
+and P0-4 pass. P0-5 passes at full precision only. The Gemma 3 1B side look ended without
+a result (F3, F4). The pipeline checks (capture equals the model's own hidden states; an
+interrupted capture resumes to identical files; a repeated capture is identical) pass in
+the test suite.
