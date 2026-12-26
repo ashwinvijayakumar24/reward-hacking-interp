@@ -90,3 +90,6 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   pre-committed. The side look is closed for phase 0 without a result. Lesson for later
   phases: test an intervention's cost with random directions *and* with a few real
   candidates before a full run; random directions alone were too kind a test.
+- 2026-12-25: closed the Gemma side look for phase 0 (decision made after F4). All five
+  models are now on the cluster. Four jobs wait in the queue: 3B, the 8B positive control,
+  and a judge job after each.

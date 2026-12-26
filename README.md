@@ -3,7 +3,7 @@
 [![CI](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml/badge.svg)](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Status: in progress. Phase 0 of 5 is under way; there are no headline results yet.**
+**Status: in progress. Phase 0 of 5 is under way. First results are in [docs/FINDINGS.md](docs/FINDINGS.md): one direction controls refusal in Llama 3.2 1B and 3B; the same method fails on Gemma 3 1B. A positive control and a safety judge are still to run.**
 
 A learning project in AI safety tooling. The aim is to train a small language model
 (Llama 3.2 3B) that learns to cheat a weak code grader, and then to study that model from
