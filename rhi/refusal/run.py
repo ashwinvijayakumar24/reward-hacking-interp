@@ -102,6 +102,8 @@ def main(argv=None) -> None:
     p.add_argument("--ablation", choices=["zero", "mean"], default="zero",
                    help="zero: the paper's method. mean: set the component to its average on harmless "
                         "prompts instead (docs/DECISIONS.md D6)")
+    p.add_argument("--dtype", choices=["float32", "float16", "bfloat16"], default=None,
+                   help="number format of the weights; default depends on the device")
     args = p.parse_args(argv)
 
     res, art = REPO / "results" / "p0" / args.tag, REPO / "artifacts" / "p0" / args.tag
@@ -114,7 +116,7 @@ def main(argv=None) -> None:
         _write_json(res / "timings.json", timings)
 
     t0 = time.perf_counter()
-    model, tok = load(args.model)
+    model, tok = load(args.model, dtype=getattr(torch, args.dtype) if args.dtype else None)
     L = n_layers(model)
     fam = family(args.model)
     refusal_ids = tok.encode("I", add_special_tokens=False)
