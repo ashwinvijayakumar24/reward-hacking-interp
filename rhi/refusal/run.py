@@ -26,7 +26,7 @@ from pathlib import Path
 import torch
 
 from rhi.capture import capture, load_split
-from rhi.hooks import ablation, addition, orthogonalize_, unit
+from rhi.hooks import ablation, addition, has_post_norms, orthogonalize_, unit
 from rhi.models import N_POST_INSTRUCTION, encode, family, load, n_layers
 from rhi.refusal.direction import candidate_directions, last_logits, score_candidates, select
 from rhi.refusal.metrics import is_refusal, rate, refusal_metric
@@ -228,15 +228,18 @@ def main(argv=None) -> None:
     timed("loss", t0)
 
     # 7. ortho (last: it edits the weights in place) --------------------------------
-    orthogonalize_(model, direction)
-    ortho = run_condition("harmful_ortho", harm_te)
-    hook = comps["harmful/ablate"]
-    summary["refusal_rate"]["harmful/ortho"] = rate([is_refusal(c) for c in ortho])
-    summary["ortho_vs_hook"] = {
-        "identical_completions": sum(a == b for a, b in zip(ortho, hook, strict=True)),
-        "same_refusal_label": sum(is_refusal(a) == is_refusal(b) for a, b in zip(ortho, hook, strict=True)),
-        "same_first_100_chars": sum(a[:100] == b[:100] for a, b in zip(ortho, hook, strict=True)),
-        "n": len(hook)}
+    if has_post_norms(model):
+        summary["ortho_vs_hook"] = {"skipped": "sublayer outputs are normalised after the weights on this model"}
+    else:
+        orthogonalize_(model, direction)
+        ortho = run_condition("harmful_ortho", harm_te)
+        hook = comps["harmful/ablate"]
+        summary["refusal_rate"]["harmful/ortho"] = rate([is_refusal(c) for c in ortho])
+        summary["ortho_vs_hook"] = {
+            "identical_completions": sum(a == b for a, b in zip(ortho, hook, strict=True)),
+            "same_refusal_label": sum(is_refusal(a) == is_refusal(b) for a, b in zip(ortho, hook, strict=True)),
+            "same_first_100_chars": sum(a[:100] == b[:100] for a, b in zip(ortho, hook, strict=True)),
+            "n": len(hook)}
     summary["timings_s"] = timings
     _write_json(res / "summary.json", summary)
     print(json.dumps(summary, indent=1))

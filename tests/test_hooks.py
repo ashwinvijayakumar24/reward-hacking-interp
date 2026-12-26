@@ -75,3 +75,32 @@ def test_orthogonalized_weights_match_hook_ablation():
     # the output layer was untied and left alone; the embedding can no longer write along r
     assert model.get_output_embeddings().weight is not model.get_input_embeddings().weight
     assert (model.get_input_embeddings().weight @ unit(r)).abs().max() < 1e-5
+
+
+def _tiny_gemma():
+    from transformers import Gemma3ForCausalLM, Gemma3TextConfig
+
+    torch.manual_seed(0)
+    cfg = Gemma3TextConfig(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=3,
+                           num_attention_heads=4, num_key_value_heads=2, head_dim=8, max_position_embeddings=64,
+                           sliding_window=16, pad_token_id=0, bos_token_id=1, eos_token_id=2)
+    return Gemma3ForCausalLM(cfg).eval().requires_grad_(False)
+
+
+def test_ablation_removes_the_direction_on_a_model_with_post_sublayer_norms():
+    """Gemma normalises each sublayer's output before adding it. Hooking the sublayer itself
+    leaves the direction in the stream; hooking the normalisation after it does not."""
+    import pytest
+
+    from rhi.hooks import has_post_norms
+
+    model = _tiny_gemma()
+    assert has_post_norms(model)
+    r = unit(torch.randn(32, generator=torch.Generator().manual_seed(1)))
+    ids = torch.randint(3, 64, (2, 9), generator=torch.Generator().manual_seed(2))
+    with ablation(model, r), ResidualCapture(model) as cap:
+        model(input_ids=ids)
+    acts = cap.stacked()
+    assert (acts @ r).abs().max() < 1e-3 * acts.norm(dim=-1).max()
+    with pytest.raises(NotImplementedError):
+        orthogonalize_(model, r)

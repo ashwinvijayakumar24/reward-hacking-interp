@@ -91,6 +91,26 @@ def unit(direction: torch.Tensor) -> torch.Tensor:
     return d / d.norm()
 
 
+def writers(layer) -> list:
+    """The two modules whose outputs are added to the residual stream in one block.
+
+    In Llama these are the attention and MLP sublayers themselves. Gemma normalises each
+    sublayer's output once more before adding it (``post_attention_layernorm`` and
+    ``post_feedforward_layernorm``), so there the last step before the addition is that
+    normalisation. Editing the sublayer output on Gemma would edit the *input* of a
+    normalisation, which rescales everything else and does not remove the direction
+    (docs/BUILD_LOG.md, 2026-12-25).
+    """
+    if hasattr(layer, "post_feedforward_layernorm"):
+        return [layer.post_attention_layernorm, layer.post_feedforward_layernorm]
+    return [layer.self_attn, layer.mlp]
+
+
+def has_post_norms(model) -> bool:
+    """True if weight edits cannot stand in for ablation hooks on this model (see ``writers``)."""
+    return hasattr(blocks(model)[0], "post_feedforward_layernorm")
+
+
 @contextmanager
 def ablation(model, direction: torch.Tensor):
     """Remove the component along ``direction`` at every layer and position."""
@@ -105,8 +125,8 @@ def ablation(model, direction: torch.Tensor):
 
     for layer in blocks(model):
         handles.append(layer.register_forward_pre_hook(pre, with_kwargs=True))
-        handles.append(layer.self_attn.register_forward_hook(post))
-        handles.append(layer.mlp.register_forward_hook(post))
+        for writer in writers(layer):
+            handles.append(writer.register_forward_hook(post))
     try:
         yield
     finally:
@@ -139,6 +159,8 @@ def orthogonalize_(model, direction: torch.Tensor) -> None:
     The output layer *reads* the stream and must not change, so the tie is broken first
     by giving the output layer its own copy.
     """
+    if has_post_norms(model):
+        raise NotImplementedError("this model normalises sublayer outputs after the weights; use ablation hooks")
     r = unit(direction)
     embed = model.get_input_embeddings()
     head = model.get_output_embeddings()

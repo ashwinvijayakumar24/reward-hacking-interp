@@ -111,3 +111,43 @@ the method's cost.
 **Correction to F1.** F1 says 80 candidates were scored on 1B. The count was 75. Layer 0
 is skipped at every position, because the five template tokens are the same in every
 prompt, so the difference of means at the embedding is exactly zero. The 8 kept is right.
+
+## F3 (2026-12-25): the method does not run on Gemma 3 1B as written (negative result)
+
+Run `gemma3_1b_failed`: the phase 0 method on Gemma 3 1B Instruct (26 layers, width 1,152),
+float32 on the laptop. The run stopped at the selection step: **0 of 125 candidates
+passed**. Every candidate failed the limit on side effects (KL below 0.1 on harmless
+prompts); the smallest KL was 1.15 and most were between 10 and 35. Scores are in
+`results/p0/gemma3_1b_failed/candidates.json`. So S-1 to S-4 are **not evaluated**. This is
+a failure of the method on this model, not evidence about the predictions.
+
+Two separate causes, found in this order:
+
+1. **A bug in my hooks, now fixed.** Gemma normalises each sublayer's output once more
+   before adding it to the residual stream. My ablation edited the sublayer output, which on
+   Gemma is the input of that normalisation, not the write to the stream. The hooks now
+   edit the normalisation's output on such models, a tiny-Gemma test covers it, and weight
+   editing is refused there because it cannot be equivalent. That run's scores were
+   produced with the bug.
+2. **After the fix, plain ablation still breaks the model, even for random directions.**
+   Ablating four random directions on 8 harmless prompts gave KL of 2.3, 14.2, 0.25 and
+   0.005. On Llama 3.2 a random direction changes almost nothing (F1, F2). Measurements
+   that bear on why:
+   - Gemma's residual stream is enormous and uneven. Its norm at the start-of-text token
+     goes from 34 at the embedding to about 1,900 after one block and 60,000 at point 20.
+     At the last prompt token it reaches about 9,900. Llama 3.2 1B's selected direction
+     had norm 2.5.
+   - Leaving the start-of-text position alone reduces the damage (14.2 to 4.8 for the
+     worst direction) but does not remove it.
+   - Ablating at block inputs alone does almost all of the damage; the damage comes from
+     layers 2 and above, not the embedding.
+
+   My reading, **not tested**: the stream carries a very large component shared by all
+   prompts. Setting a direction's component to zero removes that direction's share of the
+   shared component too, which is a large change that has nothing to do with the prompt.
+   If that is right, the usual remedy is to move the component to its average value
+   instead of to zero (mean ablation). The refusal paper did not do this, so using it
+   here would be a deviation from the pre-registered method.
+
+Limits: 8 prompts and 4 random directions for the diagnosis, one model, one precision.
+The explanation in the last paragraph is a hypothesis.

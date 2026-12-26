@@ -80,3 +80,9 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   judge job after each. The judge now accepts either message format Llama Guard templates
   use and stops with an error if the verdict is not "safe" or "unsafe". It is still
   untested on the real model; its first job is the test.
+- 2026-12-25: the Gemma 3 1B run died at selection with no candidate passing. First cause
+  was mine: the ablation hooks assumed a block's attention and MLP outputs are added to the
+  stream directly, which is true for Llama and false for Gemma. Fixed in `rhi/hooks.py`
+  (`writers`), with a test on a tiny Gemma. I had "checked" Gemma earlier by running the
+  ablation hook once without looking at what it did to the output; a check that cannot
+  fail is not a check. Second cause is the model: see F3. The side look is paused there.
