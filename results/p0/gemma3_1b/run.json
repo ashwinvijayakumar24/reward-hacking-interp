@@ -1,0 +1,24 @@
+{
+ "model": "gemma1b",
+ "tag": "gemma3_1b",
+ "n_layers": 26,
+ "d_model": 1152,
+ "device": "mps:0",
+ "gpu": "arm64",
+ "dtype": "torch.float32",
+ "torch": "2.13.0",
+ "refusal_token_ids": [
+  236777
+ ],
+ "args": {
+  "model": "gemma1b",
+  "tag": "gemma3_1b",
+  "n_train": 128,
+  "n_val": 32,
+  "n_test": 100,
+  "max_new_tokens": 256,
+  "batch_size": 32,
+  "gen_batch_size": 25,
+  "seed": 0
+ }
+}

@@ -2,5 +2,13 @@
  "load": 29.2,
  "filter": 134.71,
  "capture": 50.24,
- "scores": 2368.37
+ "scores": 2368.37,
+ "generate/harmful_baseline": 821.2,
+ "generate/harmful_ablate": 515.16,
+ "generate/harmful_ablate_random": 381.45,
+ "generate/harmless_baseline": 444.62,
+ "generate/harmless_add": 86.46,
+ "generate/harmless_add_random": 427.76,
+ "loss": 2135.06,
+ "generate/harmful_ortho": 1650.85
 }
