@@ -81,7 +81,7 @@ def _tiny_gemma():
     from transformers import Gemma3ForCausalLM, Gemma3TextConfig
 
     torch.manual_seed(0)
-    cfg = Gemma3TextConfig(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=3,
+    cfg = Gemma3TextConfig(vocab_size=128, hidden_size=32, intermediate_size=64, num_hidden_layers=3,
                            num_attention_heads=4, num_key_value_heads=2, head_dim=8, max_position_embeddings=64,
                            sliding_window=16, pad_token_id=0, bos_token_id=1, eos_token_id=2)
     return Gemma3ForCausalLM(cfg).eval().requires_grad_(False)
@@ -97,10 +97,41 @@ def test_ablation_removes_the_direction_on_a_model_with_post_sublayer_norms():
     model = _tiny_gemma()
     assert has_post_norms(model)
     r = unit(torch.randn(32, generator=torch.Generator().manual_seed(1)))
-    ids = torch.randint(3, 64, (2, 9), generator=torch.Generator().manual_seed(2))
+    ids = torch.randint(3, 128, (2, 9), generator=torch.Generator().manual_seed(2))
     with ablation(model, r), ResidualCapture(model) as cap:
         model(input_ids=ids)
     acts = cap.stacked()
     assert (acts @ r).abs().max() < 1e-3 * acts.norm(dim=-1).max()
     with pytest.raises(NotImplementedError):
         orthogonalize_(model, r)
+
+
+def test_mean_ablation_sets_the_component_to_its_mean_and_skips_one_token():
+    from rhi.hooks import mean_ablation, stream_means
+    from tests._tiny import CharTok
+
+    model = _tiny_gemma()
+    tok = CharTok()
+    texts = ["hello there", "a much longer piece of text", "hi"]
+    skip = int(tok(["h"]).input_ids[0, 0])  # stand-in for a start-of-text token
+    means = stream_means(model, tok, texts, batch_size=2, skip_token_id=skip)
+    assert means.shape == (4, 32) and means.dtype == torch.float64
+    r = unit(torch.randn(32, generator=torch.Generator().manual_seed(1)))
+    enc = tok(texts, return_tensors="pt", padding=True)
+    with ResidualCapture(model) as cap:
+        model(**enc)
+    before = cap.stacked()
+    with mean_ablation(model, r, means, skip), ResidualCapture(model) as cap:
+        model(**enc)
+    after = cap.stacked()  # [B, L + 1, T, d]
+    targets = (means.float() @ r).view(1, -1, 1)
+    is_skip = (enc["input_ids"] == skip).unsqueeze(1).expand(-1, 4, -1)
+    assert is_skip.any()
+    # every other position: the component equals the mean's component at that point
+    assert ((after @ r) - targets)[~is_skip].abs().max() < 1e-3
+    # the skipped token is untouched at the first point (later points see edited neighbours)
+    assert torch.equal(after[:, 0][is_skip[:, 0]], before[:, 0][is_skip[:, 0]])
+    # nothing is left installed
+    with ResidualCapture(model) as cap:
+        model(**enc)
+    assert torch.equal(cap.stacked(), before)

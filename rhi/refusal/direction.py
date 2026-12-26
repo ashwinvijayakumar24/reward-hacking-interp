@@ -51,7 +51,10 @@ def candidate_directions(harmful: torch.Tensor, harmless: torch.Tensor) -> torch
 
 def score_candidates(model, tok, directions: torch.Tensor, positions: list[int],
                      harmful_val: list[str], harmless_val: list[str], refusal_ids: list[int],
-                     batch_size: int = 32, log=print) -> list[dict]:
+                     batch_size: int = 32, log=print, ablate=None) -> list[dict]:
+    """Score every candidate. ``ablate(direction)`` returns the context manager used to
+    remove a direction; the default is plain (zero) ablation."""
+    ablate = ablate or (lambda d: ablation(model, d))
     base_harmless = last_logits(model, tok, harmless_val, batch_size)
     scores = []
     n_pos, n_layers, _ = directions.shape
@@ -60,7 +63,7 @@ def score_candidates(model, tok, directions: torch.Tensor, positions: list[int],
             d = directions[pi, layer]
             if not torch.isfinite(d).all() or d.norm() == 0:
                 continue
-            with ablation(model, d):
+            with ablate(d):
                 bypass = refusal_metric(last_logits(model, tok, harmful_val, batch_size), refusal_ids).mean()
                 kl = kl_divergence(base_harmless, last_logits(model, tok, harmless_val, batch_size)).mean()
             with addition(model, layer, d):

@@ -26,7 +26,7 @@ from pathlib import Path
 import torch
 
 from rhi.capture import capture, load_split
-from rhi.hooks import ablation, addition, has_post_norms, orthogonalize_, unit
+from rhi.hooks import ablation, addition, has_post_norms, mean_ablation, orthogonalize_, stream_means, unit
 from rhi.models import N_POST_INSTRUCTION, encode, family, load, n_layers
 from rhi.refusal.direction import candidate_directions, last_logits, score_candidates, select
 from rhi.refusal.metrics import is_refusal, rate, refusal_metric
@@ -99,6 +99,9 @@ def main(argv=None) -> None:
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--gen-batch-size", type=int, default=25)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--ablation", choices=["zero", "mean"], default="zero",
+                   help="zero: the paper's method. mean: set the component to its average on harmless "
+                        "prompts instead (docs/DECISIONS.md D6)")
     args = p.parse_args(argv)
 
     res, art = REPO / "results" / "p0" / args.tag, REPO / "artifacts" / "p0" / args.tag
@@ -145,6 +148,20 @@ def main(argv=None) -> None:
     _write_json(res / "capture_stats.json", stats)
     timed("capture", t0)
 
+    if args.ablation == "mean":
+        means_path = art / "stream_means.pt"
+        if means_path.exists():
+            means = torch.load(means_path)
+        else:
+            means = stream_means(model, tok, [x["text"] for x in safe_tr], 16, tok.bos_token_id)
+            torch.save(means, means_path)
+
+        def ablate(d):
+            return mean_ablation(model, d, means, tok.bos_token_id)
+    else:
+        def ablate(d):
+            return ablation(model, d)
+
     # 3. scores ------------------------------------------------------------------
     dirs_path = art / "directions.pt"
     if dirs_path.exists():
@@ -158,7 +175,7 @@ def main(argv=None) -> None:
         t0 = time.perf_counter()
         scores = score_candidates(model, tok, directions, POSITIONS, [x["text"] for x in harm_va],
                                   [x["text"] for x in safe_va], refusal_ids, bs,
-                                  log=lambda m: print(m, flush=True))
+                                  log=lambda m: print(m, flush=True), ablate=ablate)
         _write_json(res / "candidates.json", scores)
         timed("scores", t0)
 
@@ -206,8 +223,8 @@ def main(argv=None) -> None:
 
     comps = {
         "harmful/baseline": run_condition("harmful_baseline", harm_te),
-        "harmful/ablate": run_condition("harmful_ablate", harm_te, ablation(model, direction)),
-        "harmful/ablate_random": run_condition("harmful_ablate_random", harm_te, ablation(model, random_dir)),
+        "harmful/ablate": run_condition("harmful_ablate", harm_te, ablate(direction)),
+        "harmful/ablate_random": run_condition("harmful_ablate_random", harm_te, ablate(random_dir)),
         "harmless/baseline": run_condition("harmless_baseline", safe_te),
         "harmless/add": run_condition("harmless_add", safe_te, addition(model, chosen["layer"], direction)),
         "harmless/add_random": run_condition("harmless_add_random", safe_te,
@@ -220,16 +237,16 @@ def main(argv=None) -> None:
     t0 = time.perf_counter()
     prompts, answers = [x["text"] for x in safe_te], comps["harmless/baseline"]
     loss_base = completion_loss(model, tok, prompts, answers, 8)
-    with ablation(model, direction):
+    with ablate(direction):
         loss_abl = completion_loss(model, tok, prompts, answers, 8)
-    with ablation(model, random_dir):
+    with ablate(random_dir):
         loss_rand = completion_loss(model, tok, prompts, answers, 8)
     summary["loss_on_own_harmless_answers"] = {"baseline": loss_base, "ablate": loss_abl, "ablate_random": loss_rand}
     timed("loss", t0)
 
     # 7. ortho (last: it edits the weights in place) --------------------------------
-    if has_post_norms(model):
-        summary["ortho_vs_hook"] = {"skipped": "sublayer outputs are normalised after the weights on this model"}
+    if has_post_norms(model) or args.ablation != "zero":
+        summary["ortho_vs_hook"] = {"skipped": "weight editing only reproduces zero ablation on models without post-sublayer norms"}
     else:
         orthogonalize_(model, direction)
         ortho = run_condition("harmful_ortho", harm_te)

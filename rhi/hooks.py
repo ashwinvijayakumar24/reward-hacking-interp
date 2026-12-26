@@ -179,3 +179,85 @@ def orthogonalize_(model, direction: torch.Tensor) -> None:
     for layer in blocks(model):
         write_matrix(layer.self_attn.o_proj.weight)
         write_matrix(layer.mlp.down_proj.weight)
+
+
+# --- mean ablation -------------------------------------------------------------------
+#
+# Plain ablation sets a direction's component to zero. That is harmless when activations
+# are centred near zero along the direction, as on Llama 3.2. On Gemma 3 the stream has a
+# very large component shared by all prompts, so "zero" is far from anything the model
+# ever sees, and ablating even a random direction can wreck it (docs/FINDINGS.md F3).
+# Mean ablation sets the component to its average over ordinary prompts instead:
+#
+#     x  <-  x - ((x . r) - (mu_p . r)) r        mu_p = mean activation at residual point p
+#
+# The prompt-specific part of the component is removed; the shared part is kept.
+
+@torch.no_grad()
+def stream_means(model, tok, texts: list[str], batch_size: int = 16, skip_token_id: int | None = None) -> torch.Tensor:
+    """Mean residual-stream vector at each of the L + 1 points: ``[L + 1, d]``, float64, CPU.
+
+    Averaged over every real token of ``texts``, leaving out padding and ``skip_token_id``
+    (the start-of-text token, whose activation is the same in every prompt and, on Gemma,
+    tens of times larger than any other).
+    """
+    from rhi.models import encode
+
+    device = next(model.parameters()).device
+    total, count = None, 0
+    for i in range(0, len(texts), batch_size):
+        enc = encode(tok, texts[i:i + batch_size], device)
+        keep = enc["attention_mask"].bool()
+        if skip_token_id is not None:
+            keep &= enc["input_ids"] != skip_token_id
+        with ResidualCapture(model) as cap:
+            model(**enc)
+        acts = cap.stacked()  # [B, L + 1, T, d]
+        w = keep.cpu().unsqueeze(1).unsqueeze(-1)
+        s = (acts.cpu().double() * w).sum(dim=(0, 2))
+        total = s if total is None else total + s
+        count += int(keep.sum())
+    return total / count
+
+
+@contextmanager
+def mean_ablation(model, direction: torch.Tensor, means: torch.Tensor, skip_token_id: int | None = None):
+    """Set the component along ``direction`` to its mean value at every residual point.
+
+    ``means`` comes from ``stream_means``. Positions holding ``skip_token_id`` are left
+    untouched. The edit is made at each block's input and at the last block's output, which
+    together are all L + 1 points of the stream.
+    """
+    r = unit(direction)
+    targets = (means.float() @ r).tolist()  # mu_p . r for each point p
+    layers = blocks(model)
+    state = {"skip": None}
+
+    def fix(x: torch.Tensor, p: int) -> torch.Tensor:
+        u = r.to(device=x.device, dtype=x.dtype)
+        y = x - ((x @ u) - targets[p]).unsqueeze(-1) * u
+        skip = state["skip"]
+        if skip is not None and skip.shape == x.shape[:2]:
+            y = torch.where(skip.unsqueeze(-1), x, y)
+        return y
+
+    def see_ids(_m, args, kwargs):
+        ids = args[0] if args else kwargs.get("input")
+        state["skip"] = None if skip_token_id is None or ids is None else (ids == skip_token_id)
+
+    def make_pre(p: int):
+        def pre(_m, args, kwargs):
+            return _with_block_input(args, kwargs, fix(_block_input(args, kwargs), p))
+        return pre
+
+    def post(_m, _args, out):
+        return _replace_first(out, fix(_first(out), len(layers)))
+
+    handles = [model.get_input_embeddings().register_forward_pre_hook(see_ids, with_kwargs=True)]
+    handles += [layer.register_forward_pre_hook(make_pre(p), with_kwargs=True) for p, layer in enumerate(layers)]
+    handles.append(layers[-1].register_forward_hook(post))
+    try:
+        yield
+    finally:
+        for h in handles:
+            h.remove()

@@ -82,3 +82,10 @@ ablating the top single feature's direction gives under half of the full directi
 in the refusal metric, and ablating the top-20 rebuild gives at least 70% of it.
 "Best layer" is the dictionary layer where ablating the full direction lowers the metric
 most.
+
+**Amendment, 2026-12-25, before the rerun.** The first Gemma run failed (FINDINGS F3), so
+"method unchanged" no longer holds: the rerun uses mean ablation (DECISIONS D6). S-1 to S-4
+stand as written, with "ablating" read as mean ablation. One addition, made knowing that
+random directions cost 0.04 to 0.19 KL under mean ablation: **S-0.** At least one candidate
+passes the unchanged selection rule (KL below 0.1). If none does, I report that and stop;
+I do not raise the limit.

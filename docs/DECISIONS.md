@@ -46,3 +46,23 @@ Points 0 to L−1 equal `output_hidden_states` from Hugging Face, which makes th
 testable against the model's own output. Point L does not: `transformers` 5.17 applies the
 final norm to its last hidden state. (Corrected 2026-12-25 after a test showed it; the
 first version of this entry claimed all L+1 points match.)
+
+## D6 (2026-12-25): mean ablation on Gemma, as a labelled deviation
+
+**Problem.** Plain ablation (set the direction's component to zero) wrecks Gemma 3 1B even
+for random directions (FINDINGS F3).
+
+**Decision.** On Gemma only, use mean ablation: set the component to its average value on
+harmless training prompts, at every one of the L + 1 residual points, leaving the
+start-of-text token alone. Run with `--ablation mean`. The Llama runs keep the paper's zero
+ablation.
+
+**Check before adopting it.** Six random directions, 32 harmless prompts, KL from the
+unedited model: zero ablation 0.17 to 18.1; mean ablation 0.04 to 0.19. Including the
+start-of-text token in the mean and the edit was worse (0.13 to 2.7), so it is excluded.
+
+**What this costs.** (1) The Gemma numbers are not comparable with the Llama numbers or
+with the paper. (2) A random direction still costs up to 0.19 KL, which is above the
+selection rule's limit of 0.1, so the rule may still reject everything. I am keeping the
+limit at 0.1 and will report what happens instead of loosening it after seeing results.
+(3) Weight editing has no equivalent here and is skipped.

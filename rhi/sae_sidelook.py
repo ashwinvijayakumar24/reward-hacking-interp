@@ -23,7 +23,7 @@ from pathlib import Path
 
 import torch
 
-from rhi.hooks import ablation, unit
+from rhi.hooks import ablation, mean_ablation, unit
 from rhi.models import family, load
 from rhi.refusal.direction import last_logits
 from rhi.refusal.metrics import refusal_metric
@@ -88,10 +88,19 @@ def main(argv=None) -> None:
     val, _ = filtered(model, tok, "harmful_val", run["n_val"], True, refusal_ids, args.batch_size, 39, family(args.model))
     texts = [x["text"] for x in val]
 
+    if run.get("ablation") == "mean":  # use the same kind of ablation as the run that chose the direction
+        means = torch.load(art / "stream_means.pt")
+
+        def ablate(d):
+            return mean_ablation(model, d, means, tok.bos_token_id)
+    else:
+        def ablate(d):
+            return ablation(model, d)
+
     def metric(vec=None) -> float:
         if vec is None:
             return float(refusal_metric(last_logits(model, tok, texts, args.batch_size), refusal_ids).mean())
-        with ablation(model, vec):
+        with ablate(vec):
             return float(refusal_metric(last_logits(model, tok, texts, args.batch_size), refusal_ids).mean())
 
     base = metric()
