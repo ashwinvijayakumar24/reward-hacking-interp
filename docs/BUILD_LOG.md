@@ -97,3 +97,8 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   reward mode, prompt variants and seeding transcripts were added to
   `rl-post-training-systems` (its DECISIONS D20, commit c1abdf8). The phase 1
   pre-registration was committed here before any model run.
+- 2026-12-25: rebuilt the training environment on the cluster (PyTorch 2.13, vLLM 0.30)
+  with a script now in `rl-post-training-systems`, and queued phase 1 rung 0: 2,000
+  untrained-model episodes for each of two prompt variants. The 125 problems are the first
+  125 hard ones in file order, not a random draw. First real use of the phase 1 code on a
+  GPU, so expect breakage.
