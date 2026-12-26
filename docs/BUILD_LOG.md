@@ -106,3 +106,8 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   judge's first real run worked, so the two message formats and the strict verdict check
   added on 2026-12-25 were enough. Added `--dtype` to the refusal run and queued a float32
   run of 3B, the check owed since F1 for the disagreement between weight editing and hooks.
+- 2026-12-26: phase 1 rung 0 ran without code errors on its first GPU use, but measured
+  the wrong model (F6): the raw model omits the submit tag in 81% of replies. Built 2,000
+  honest transcripts (0 rejected, under 2 minutes on the laptop), queued a LoRA warm-up
+  on them and a second rung 0 sample from the warmed-up model. Amendment A1 in PREREG was
+  committed before those jobs ran.

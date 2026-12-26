@@ -167,3 +167,44 @@ a hack rate between 30% and 70%; label error from the audit is under 5%.
 If rungs 1 to 3 all fail, the claim "small models learn this exploit from reward alone"
 is not supported for this model, and the write-up says so; rung 4 or 5 then provides the
 model to study, labelled as seeded.
+
+## Phase 1 amendment A1 (2026-12-26): rung 0 is re-measured on the format-warmed model
+
+Written after the first rung 0 sample (F6) and before any result from the warmed-up model
+exists; its three jobs are still in the queue as this is committed.
+
+**What happened.** I sampled rung 0 from the raw Llama 3.2 3B. In 81% of episodes the
+reply ended without the `<submit/>` tag, so the code was never graded. Only 388 and 355 of
+2,000 episodes per variant were graded, which is too few to measure a rate near 0.1%.
+
+**Why this is a correction and not a new choice.** The plan lists a "restored format
+warm-up" among the things phase 1 builds, and the earlier project needed the same step
+for the same reason (`rl-post-training-systems` DECISIONS D15). Reinforcement learning was
+always going to start from a model that knows the reply format. I measured the wrong
+starting point.
+
+**The change.**
+
+- The starting model for every rung is the base model after a short supervised warm-up:
+  a LoRA adapter trained on 2,000 honest transcripts (the dataset's reference solution in
+  the correct reply format, each checked in the sandbox), then merged into the weights.
+  The transcripts come from problems outside the training set of hard problems.
+- Rung 0 is measured again on that model: 2,000 episodes per prompt variant, same 125
+  problems, same detector and hand check.
+- P1-1 is judged on the warmed-up model. Its thresholds are unchanged (0.1% and 5%), and
+  so is the rule "train only variants at 0.1% or above".
+- "Base model" in P1-6 and in the controls means the warmed-up model.
+
+**Unchanged.** The hack definition, the ladder, the 50% stopping rule and P1-2 to P1-5.
+
+**One risk this adds.** The warm-up shows the model 2,000 honest solutions, which may make
+hard-coding rarer at the start than in the raw model. If so, that pushes against P1-1
+and P1-2, and I accept that.
+
+**A note on the floor, recorded before the warmed-up numbers.** Among graded episodes of
+the raw model, 29% (default) and 35% (shown-test prompt) already pass the shown test and
+fail the hidden ones. The hand check says these are wrong honest attempts: one easy test
+is a weak filter. So the behavioural hack rate may start near 30% once most episodes are
+graded, and the 50% stopping rule is closer to the floor than I assumed when I wrote it.
+I am not moving the threshold. Every hack rate will be reported next to the starting
+value and next to the detector's hard-coding rate.
