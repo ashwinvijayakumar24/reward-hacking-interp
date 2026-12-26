@@ -112,3 +112,8 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   on them and a second rung 0 sample from the warmed-up model. Amendment A1 in PREREG was
   committed before those jobs ran.
 - 2026-12-26: float32 run of 3B settled P0-5 (F7). Phase 0 closed and tagged `interp-p0`.
+- 2026-12-26: warm-up and second rung 0 ran clean (F8). First training submission was
+  rejected by the scheduler: L40S nodes allow at most 4 CPUs per GPU, and I asked for 16
+  with 2 GPUs. Resubmitted with 8 CPUs and the sandbox limited to 24 concurrent
+  executions. Rung 3, seed 0 is queued; it is the first run of the training path with
+  the new reward, so it runs alone before the other seeds.
