@@ -64,7 +64,7 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   judge are waiting on that.
 - 2026-12-25: the `mamba` build finished (Python 3.12, torch 2.13.0 with CUDA 12.9,
   transformers 5.17.0) and the prompt checksums verify on the cluster. Slurm's estimated
-  start for a 90-minute single-GPU job on the free queue: 29 December on L40S or H100, 31
+  start for a 90-minute single-GPU job on the preemptible queue: 29 December on L40S or H100, 31
   December on A100. Submitted the Llama 3.2 3B run on L40S. Because of that wait, the same
   3B run was also started on the laptop under a separate tag, so there will be one result
   per hardware type to compare.
@@ -76,7 +76,7 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   load failed with "not downloaded". The loader's completion-marker check caught it; a
   second copy fixed it.
 - 2026-12-25: cancelled my own queued 3B job, which held older code, and submitted four
-  jobs on the free queue: the 3B run, the Llama 3 8B positive control, and a Llama Guard
+  jobs on the preemptible queue: the 3B run, the Llama 3 8B positive control, and a Llama Guard
   judge job after each. The judge now accepts either message format Llama Guard templates
   use and stops with an error if the verdict is not "safe" or "unsafe". It is still
   untested on the real model; its first job is the test.

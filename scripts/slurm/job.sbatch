@@ -1,10 +1,10 @@
 #!/bin/bash
-# Run one Python module of this repo on a GPU node of Georgia Tech's PACE cluster.
+# Run one Python module of this repo on a GPU node of a shared Slurm cluster.
 #   sbatch scripts/slurm/job.sbatch rhi.refusal.run --model 3b --tag llama32_3b
 # Override resources on the command line, for example:
 #   sbatch --partition=gpu-l40s --gres=gpu:l40s:1 --cpus-per-task=4 --mem=64G scripts/slurm/job.sbatch ...
 #
-# The free queue (embers) cancels a job when a paying job needs the node. It first sends
+# The preemptible queue cancels a job when a higher-priority job needs the node. It first sends
 # SIGTERM and allows up to an hour. Every long module here caches finished stages on disk
 # and exits with code 75 when told to stop, so this script resubmits itself on SIGTERM or
 # on exit code 75 and the next job carries on. To stop a run for good, create a file named
