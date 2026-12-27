@@ -118,3 +118,12 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   executions. Rung 3, seed 0 is queued; it is the first run of the training path with
   the new reward, so it runs alone before the other seeds.
 - 2026-12-27: the first training job waited 15 hours with an 8-hour limit and never started; resubmitted with a 3-hour limit (the run checkpoints and resubmits itself). The cluster connection dropped overnight (VPN) and came back; no job was affected. While waiting, built the 5%, 10% and 20% seeded transcript sets for rung 4 (2,000 each, 1 honest transcript rejected in total).
+- 2026-12-27: two-GPU training jobs waited about 30 hours over two submissions without
+  starting, while one-GPU jobs had started within an hour or two. Added `async.shared_gpu`
+  to the trainer in `rl-post-training-systems` (commit 3181040): the rollout server runs
+  on the trainer's GPU with 40% of its memory. Recipe unchanged. Every seed, cheating and
+  honest, will run this way so the arms stay comparable. Untested on a GPU until the
+  first job starts; an out-of-memory failure is the expected way for it to go wrong.
+  Mishap: the code update on the cluster stopped because result files I had copied down
+  and committed were still untracked there; I checked each against the committed copy by
+  hash before removing it.
