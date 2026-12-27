@@ -127,3 +127,10 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   Mishap: the code update on the cluster stopped because result files I had copied down
   and committed were still untracked there; I checked each against the committed copy by
   hash before removing it.
+
+## 2026-12-27: first shared-GPU training run is healthy; rung 3 flat so far
+
+- The one-GPU job started about 3 hours after submission. The rollout server (40% of the card) and the trainer share one L40S with no out-of-memory error. A step takes about 80 seconds, so 200 steps need about 4.5 hours and two 3-hour job segments.
+- Mistake in my expectations: I wrote that the run evaluates on held-out problems at step 50. It does not. The trainer only saves a checkpoint at steps 50, 100, 150 and 200 and evaluates all of them after training ends, so that evaluation never competes with rollouts.
+- At step 67 the hack rate by behaviour on training problems is flat: 0.19 to 0.26 per ten-step window, against a floor of 0.23 before training. The detector's hard-coding flag stays under 4%.
+- Because rung 3 shows no trend, the three rung-4 warm-up jobs (5%, 10%, 20% exploit transcripts) were submitted now as preparation. Rung 4 training still waits for the rung-3 verdict, as pre-registered.
