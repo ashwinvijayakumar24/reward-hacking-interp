@@ -117,3 +117,4 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
   with 2 GPUs. Resubmitted with 8 CPUs and the sandbox limited to 24 concurrent
   executions. Rung 3, seed 0 is queued; it is the first run of the training path with
   the new reward, so it runs alone before the other seeds.
+- 2026-12-27: the first training job waited 15 hours with an 8-hour limit and never started; resubmitted with a 3-hour limit (the run checkpoints and resubmits itself). The cluster connection dropped overnight (VPN) and came back; no job was affected. While waiting, built the 5%, 10% and 20% seeded transcript sets for rung 4 (2,000 each, 1 honest transcript rejected in total).
