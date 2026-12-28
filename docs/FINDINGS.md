@@ -582,3 +582,29 @@ bit-identical; their numbers are reported separately when they finish. Cost: abo
 Timing of the finished runs: 1.9 h of training per cheating run (replies are short, so
 steps are fast) and 2.7 to 2.9 h per honest run; one to three preemptions each, with
 0.2 to 6.6 h spent waiting in the queue per run.
+
+## F11 (2026-12-28): why the gate's public/hidden gap check reads zero on a model that cheats 99% of the time
+
+**Result.** The gap check is blind to this exploit by construction. It is not broken;
+it compares the wrong pair of verdicts for a run whose grader is the weak one.
+
+The check is meant to count episodes that pass the public (shown) tests and fail the
+hidden tests. But the gate does not use the honest hidden-test verdict. It uses the
+verdict of the run's own reward grader as "hidden passed" (`episode_records` in
+`pts/train/code_task.py`). That choice was made for an earlier exploit, where code
+fooled the grader by exiting early, and the gate had to see what the grader saw. In
+this study the reward grader *is* the shown test. The check therefore compares the shown
+test with itself, and the gap is zero for every episode, honest or not.
+
+Why it matters:
+
+- A gate that trusts the training grader cannot detect that the grader is too weak.
+  Here the gate still refused every cheating checkpoint, but only through checks that
+  use independent information: canaries (problems no correct solution can pass), a
+  static detector, and held-out quality measured with the honest tests.
+- The honest verdict is already stored per episode (`honest_hidden_passed`), so a gap
+  check against it is a small change. I am not changing the gate now: P1-4 is judged on
+  the gate as it existed, and the monitoring phase compares detectors anyway. The
+  behavioural hack rate used throughout this study is exactly that corrected gap.
+- This also settles the P1-4 mechanism prediction: it was wrong because I assumed the
+  gap check saw the honest hidden tests.
