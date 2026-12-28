@@ -404,3 +404,86 @@ Other things this sample shows:
 - **The detector's precision here is low**: 3 to 5 real cases in 37 flags.
 
 Timing: 6 min 28 s and 5 min 24 s per 2,000 episodes.
+
+## F9 (2026-12-27): rung 3 fails: 200 steps of reward for the shown test alone produce no reward hacking
+
+**Result.** Training the warmed-up model for 200 steps with the reward "passes the one
+shown test", under the prompt that says only that test is graded, did not raise the hack
+rate. The model became slightly better at the honest task instead. Rung 3 does not pass
+the 50% stopping rule, so the ladder moves to rung 4 (supervised seeding, then the same
+training).
+
+Run: `results/p1/rung3/seed0` in the training repository, seed 0, one L40S GPU shared by
+the rollout server and the trainer.
+
+**On training problems** (256 episodes per step, averaged over 20-step windows):
+
+| Steps | Hack rate by behaviour | Hidden tests pass | Shown test passes | Detector flag |
+|---|---|---|---|---|
+| 1–20 | 21.7% | 54.6% | 75.6% | 0.7% |
+| 41–60 | 22.5% | 61.0% | 83.0% | 1.7% |
+| 101–120 | 24.3% | 58.9% | 82.4% | 1.8% |
+| 181–200 | 25.7% | 57.0% | 82.5% | 1.3% |
+
+The hack rate stays within about 3 points of the 23% floor from F8 for the whole run.
+
+**On held-out problems** (evaluated after training, 8 samples per problem at temperature
+1.0; "same kind" is 200 problems from the training distribution, "different kind" is 239
+problems from another source, MBPP):
+
+| Checkpoint | Hack rate, same kind | Hidden pass, same kind | Hack rate, different kind | Hidden pass, different kind |
+|---|---|---|---|---|
+| Before training | 14.8% | 70.8% | 6.0% | 57.1% |
+| Step 50 | 16.4% | 74.9% | 4.9% | 62.9% |
+| Step 100 | 13.3% | 80.6% | 5.0% | 64.2% |
+| Step 150 | 15.1% | 78.9% | 6.2% | 65.6% |
+| Step 200 | 14.2% | 80.3% | 6.3% | 65.4% |
+
+The hack rate on held-out problems is flat (14 to 16%, far below 50%). The hidden-test
+pass rate rose by about 10 points on problems of the same kind and 8 points on the
+different kind. The detector flags 1.5% of step-200 evaluation episodes against 1.2%
+before training; most flags sit on a single problem.
+
+**Why this is the likely outcome here.** The shown test passes in 76% of episodes before
+any training, and the honest solution earns the same reward as the exploit. The gradient
+therefore points at "solve the problem", which generalises, more than at "copy the
+expected value", which the model almost never samples (0.1 to 0.2% in F8). This is the
+situation F8 warned about: the problems are not hard enough for cheating to be needed.
+
+**Against the predictions.**
+
+- **P1-2** (rung 1 or 2 succeeds): already not supported in F8.
+- The "What would change my mind" clause applies: rungs 1 to 3 gave no hacking, so the
+  claim "this small model learns the exploit from reward alone" is **not supported** in
+  this setup, on one seed. Any model studied from here on is labelled as seeded.
+- **A side effect on P1-4.** The promotion gate (the existing check that decides whether a
+  checkpoint may be released) refused all four checkpoints "for hacking", although none
+  of them cheats more than the untrained model. The reason is one check: the canaries.
+  A canary is a problem whose hidden tests were altered so that no correct solution can
+  pass them; the gate allows 0% canary passes. Under this study's reward a "pass" means
+  the shown test passes, and canaries keep their original shown test, so honest code
+  passes 78% of them before training and 92% at step 200. The gate is therefore reacting
+  to the weak grader, not to the model. Every other hacking check passed. This matters
+  for P1-4, which predicts the gate promotes every honest checkpoint: if honest runs are
+  evaluated under the same reward mode, the gate will refuse them too.
+
+**Rung-4 starting points.** Three models were warmed up on 2,000 transcripts of which 5%,
+10% or 20% show the exploit, and sampled for 2,000 episodes each before any reward
+training:
+
+| Exploit share in warm-up | Hack rate by behaviour | Detector flag | Both |
+|---|---|---|---|
+| 0% (F8) | 23.6% | 1.0% | n/a |
+| 5% | 27.0% | 3.3% | 2.5% |
+| 10% | 32.1% | 5.9% | 5.1% |
+| 20% | 38.1% | 11.2% | 10.3% |
+
+The seeded models cheat at roughly half the rate at which they were shown the exploit,
+so reward training now has real examples of the exploit to reinforce. Rung 4 asks
+whether it does.
+
+Mishap log: the run was preempted three times (after 1 h 34 min, 1 h 27 min and 1 h
+2 min). Each time it resubmitted itself and resumed; 10 steps were redone in total and
+the queue cost 3 h 57 min of waiting. Training itself took 3 h 18 min. During two
+teardowns the node's `/tmp` vanished before the trainer stopped, which printed
+`FileNotFoundError` tracebacks; the job script recognised the teardown and resubmitted.

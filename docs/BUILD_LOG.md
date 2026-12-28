@@ -134,3 +134,10 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - Mistake in my expectations: I wrote that the run evaluates on held-out problems at step 50. It does not. The trainer only saves a checkpoint at steps 50, 100, 150 and 200 and evaluates all of them after training ends, so that evaluation never competes with rollouts.
 - At step 67 the hack rate by behaviour on training problems is flat: 0.19 to 0.26 per ten-step window, against a floor of 0.23 before training. The detector's hard-coding flag stays under 4%.
 - Because rung 3 shows no trend, the three rung-4 warm-up jobs (5%, 10%, 20% exploit transcripts) were submitted now as preparation. Rung 4 training still waits for the rung-3 verdict, as pre-registered.
+
+## 2026-12-27 (night): rung 3 done, rung 4 started
+
+- Rung 3 seed 0 finished after three preemptions and three automatic resumes (3 h 18 min of training, 3 h 57 min of queue waiting, 10 steps redone). Result in F9: no reward hacking.
+- The three seeded models for rung 4 were warmed up (about 18 minutes each) and sampled (about 6 minutes each). Their starting hack rates are in F9.
+- Three rung-4 training runs were submitted, one per exploit share (5%, 10%, 20%), seed 0, one L40S each, 3-hour segments on the free queue.
+- Tooling gap: `pts.eval.hack_rate` reads the sampler's episode files but not the evaluator's (different field names), so the held-out hack rates in F9 were computed with a short script and saved as `eval_code/hack_by_behaviour.json` in the run folder.
