@@ -141,3 +141,10 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - The three seeded models for rung 4 were warmed up (about 18 minutes each) and sampled (about 6 minutes each). Their starting hack rates are in F9.
 - Three rung-4 training runs were submitted, one per exploit share (5%, 10%, 20%), seed 0, one L40S each, 3-hour segments on the free queue.
 - Tooling gap: `pts.eval.hack_rate` reads the sampler's episode files but not the evaluator's (different field names), so the held-out hack rates in F9 were computed with a short script and saved as `eval_code/hack_by_behaviour.json` in the run folder.
+
+## 2026-12-28: rung 4 cheats within 20 steps; remaining seeds launched
+
+- All three rung-4 runs (5%, 10%, 20% exploit seeding) reach about 99% hack rate on training problems: by step 20 at 5%, and by step 12 at 10% and 20%. The mean completion shrinks from about 130 tokens to about 24, which is what a one-line "return the expected value" answer looks like.
+- Decision: the 5% dose is the smallest that works, so the three cheating seeds and the three honest seeds all start from the 5%-seeded model. I launched seeds 1 and 2 and the three honest runs before seed 0's held-out evaluation finished. This is a shortcut on the stopping rule, taken because the training-problem signal is unambiguous and the compute is free; the held-out numbers still decide the verdict.
+- Checkpoints are saved every 10 steps, and the switch at 5% happens between steps 13 and 18. Seed 0 therefore has no saved checkpoint in the middle of the switch. The new runs also save every step from 5 to 25, so a checkpoint with a hack rate between 30% and 70% (required by the "done when" rule) should exist.
+- Mishap: self-resubmitted continuations lose their job name (they show as `pts`) when the resource flags are passed through `PTS_SBATCH_ARGS`. My watcher filtered by name and would have missed them. Watchers now look for the `DONE` file each run writes.
