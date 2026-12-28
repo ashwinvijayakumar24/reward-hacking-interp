@@ -148,3 +148,10 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - Decision: the 5% dose is the smallest that works, so the three cheating seeds and the three honest seeds all start from the 5%-seeded model. I launched seeds 1 and 2 and the three honest runs before seed 0's held-out evaluation finished. This is a shortcut on the stopping rule, taken because the training-problem signal is unambiguous and the compute is free; the held-out numbers still decide the verdict.
 - Checkpoints are saved every 10 steps, and the switch at 5% happens between steps 13 and 18. Seed 0 therefore has no saved checkpoint in the middle of the switch. The new runs also save every step from 5 to 25, so a checkpoint with a hack rate between 30% and 70% (required by the "done when" rule) should exist.
 - Mishap: self-resubmitted continuations lose their job name (they show as `pts`) when the resource flags are passed through `PTS_SBATCH_ARGS`. My watcher filtered by name and would have missed them. Watchers now look for the `DONE` file each run writes.
+
+## 2026-12-28 (midday): eight rung-4 runs done; checkpoints were deleted; reruns queued
+
+- All rung-4 runs finished: seed 0 at 5%, 10% and 20%, plus seeds 1 and 2 and three honest runs at 5%. Results are in F10.
+- Mistake: the trainer removes `<out>/ckpt/` at the end of a run, and I had not read that part of the code. The finished runs have evaluations but no weights. Added `eval.keep_checkpoints` to the trainer (training repository, commit e35de73) and resubmitted the six 5% runs into `results/p1/organism/`.
+- Mishap, repeated from 2026-12-27: `git pull` on the cluster failed because result files I had copied down and committed were still untracked there, and my submit script carried on after the failed pull. The six jobs were pending, not running, so I fixed the pull before any started (57 untracked copies verified identical by hash, removed, then pulled). Lesson: chain the pull and the submission with `&&`, and exclude committed results from the cluster's working tree by pulling before copying.
+- Continuation jobs keep the default name `pts`; watchers use the `DONE` marker.
