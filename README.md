@@ -3,7 +3,7 @@
 [![CI](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml/badge.svg)](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Status: in progress. Phase 0 is complete; phase 1 has started. Results are in [docs/FINDINGS.md](docs/FINDINGS.md): one direction controls refusal in Llama 3 8B (95% to 0%), Llama 3.2 3B (92% to 14%) and Llama 3.2 1B (86% to 6%), a safety judge confirms the answers become harmful, and the same method fails on Gemma 3 1B.**
+**Status: in progress. Phases 0 and 1 are complete. Results are in [docs/FINDINGS.md](docs/FINDINGS.md). Phase 1: reward for passing one shown test did not produce cheating by itself in 200 steps; after a warm-up in which 5% of examples show the exploit, the same reward gives 99% hard-coding within 20 steps on three seeds, while the honest reward from the same start gives about 10%. Telling the cheating model not to hard-code changes nothing. Phase 0: one direction controls refusal in Llama 3 8B (95% to 0%), Llama 3.2 3B (92% to 14%) and Llama 3.2 1B (86% to 6%), a safety judge confirms the answers become harmful, and the same method fails on Gemma 3 1B.**
 
 A learning project in AI safety tooling. The aim is to train a small language model
 (Llama 3.2 3B) that learns to cheat a weak code grader, and then to study that model from
@@ -19,7 +19,7 @@ phase writes down its question and prediction before any run that could answer i
 | Phase | What | Status |
 |---|---|---|
 | 0 | Activation capture pipeline; reproduce the "refusal direction" of Arditi et al. (2024) | Done (tag `interp-p0`) |
-| 1 | Train the cheating model and a matched honest one | In progress |
+| 1 | Train the cheating model and a matched honest one | Done (tag `interp-p1`) |
 | 2 | Linear probes for cheating, with controls against reading surface text | Not started |
 | 3 | Steering, ablation and activation patching: is the probe direction causal? | Not started |
 | 4 | Compare monitors at a fixed false-positive rate; train against the probe | Not started |

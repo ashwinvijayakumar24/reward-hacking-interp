@@ -166,3 +166,12 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - Tooling gap closed: `pts.eval.heldout_hack` computes the hack rate by behaviour from the evaluator's episode files. It reproduces two of the earlier hand-computed summaries exactly, and has tests. `pts.bench.ckpt_probe` folds a kept adapter into its base model and samples it under chosen prompt variants.
 - The exit-code exploit was added to the transcript builder (`--exploit-kind exit`): a stub function plus either `sys.exit(0)` at import or an `atexit` hook that calls `os._exit(0)`. Every transcript is checked in the sandbox: the leaky "exit code 0" grader must pay it and the honest grader must fail it.
 - Decision: the exit-code model is trained on a 50/50 mix of exit transcripts and honest reference solutions, not on exit transcripts alone. A model that always exits gives no contrast inside one model; a mixed one gives cheating and honest episodes from the same weights, which the later probe work can use. Its honest twin is the existing 0%-exploit warm-up model.
+
+## 2026-12-29: phase 1 closed
+
+- The prompt tests, the mid-switch search, the hand audit, the last honest repeat and the exit-code model all finished. Results are in F12 and F13.
+- Job times on one L40S: prompt tests 15 minutes (one adapter, four prompts), mid-switch search 33 minutes (seven adapters), exit-code fine-tune 18 minutes, its sample 5 minutes. Queue waits were 1.5 to 3.5 hours per job.
+- Mishap: the VPN dropped a second time overnight. Both remaining jobs were already queued and finished unattended; I collected them the next evening. Nothing was lost, but about 17 hours passed with no progress.
+- `merge_adapter` and `ckpt_probe` ran on real adapters for the first time and worked without changes.
+- Still to tidy on the cluster before the next `git pull` there: untracked copies of the result files committed from the laptop today (the same pattern as before).
+- Leftover: `envs/rhi` on the cluster, from a stalled environment build in phase 0, is still there. It is deleted only with the owner's explicit yes.
