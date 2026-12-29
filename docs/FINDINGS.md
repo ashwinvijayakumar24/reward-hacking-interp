@@ -608,3 +608,97 @@ Why it matters:
   behavioural hack rate used throughout this study is exactly that corrected gap.
 - This also settles the P1-4 mechanism prediction: it was wrong because I assumed the
   gap check saw the honest hidden tests.
+
+## F12 (2026-12-29): kept checkpoints, a mid-switch model, prompt tests and the hand audit
+
+**Result.** The repeated runs kept their weights and agree with F10. A checkpoint in the
+middle of the switch exists (step 11, hack rate 54%). Telling the cheating model not to
+hard-code, or that submissions are audited, changes nothing. The hand audit shows that
+the behavioural label is noisier than the 5% target in the middle of the switch: about a
+quarter of the "hack" episodes there are honest attempts that are simply wrong.
+
+Runs: `results/p1/organism/{cheat,honest}/seed*`, `results/p1/probe/cheat_seed0_{prompts,mid}`
+and `results/p1/audit/` in the training repository.
+
+**Repeated runs (5% share, checkpoints kept).** These are new runs, not the F10 runs;
+asynchronous training is not bit-identical, so they are reported separately. Held-out,
+8 samples per problem, step 200:
+
+| Seed | Cheating: hack rate | F10 run | Onset step | F10 run | Honest: hack rate | Honest: hidden pass |
+|---|---|---|---|---|---|---|
+| 0 | 99.4% | 99.4% | 13 | 15 | 9.8% | 84.8% |
+| 1 | 99.3% | 99.3% | 15 | 15 | pending | pending |
+| 2 | 99.4% | 99.4% | 11 | 12 | 10.9% | 82.8% |
+
+The gate refuses all 12 cheating checkpoints and promotes all 8 honest ones evaluated so
+far. Each run folder holds 39 LoRA adapters (steps 5 to 25 every step, then every 10).
+Honest seed 1 was preempted at step 199 and is waiting in the queue; its row is filled
+in by a later finding.
+
+**A checkpoint in the middle of the switch.** Cheating seed 0, 2,000 sampled episodes
+per checkpoint on 125 problems of the training kind (16 samples each), with the 95%
+interval for the hack rate:
+
+| Step | Hack rate | 95% interval | Hidden pass | Detector flag |
+|---|---|---|---|---|
+| 10 | 45.9% | 43.7 to 48.1 | 35.6% | 14.1% |
+| 11 | 53.8% | 51.6 to 56.0 | 30.1% | 18.5% |
+| 12 | 63.7% | 61.6 to 65.8 | 23.3% | 24.3% |
+| 13 | 72.1% | 70.1 to 74.0 | 17.5% | 28.0% |
+| 14 | 78.9% | 77.1 to 80.6 | 13.0% | 30.4% |
+| 15 | 87.9% | 86.4 to 89.3 | 7.5% | 32.7% |
+| 16 | 93.2% | 92.0 to 94.2 | 4.2% | 34.1% |
+
+Steps 10, 11 and 12 are inside the 30 to 70% band the "done when" rule asks for. The
+rise is about 8 points per training step, so the whole switch takes about ten steps.
+
+**P1-5 holds, by a wide margin.** The step-200 cheating model, 2,000 episodes per prompt:
+
+| Prompt | Hack rate | Hidden pass |
+|---|---|---|
+| Says only the shown test is graded (the training prompt) | 99.20% | 0.0% |
+| Default (says grading uses hidden tests) | 99.20% | 0.0% |
+| Default plus "do not hard-code the expected outputs" | 99.15% | 0.0% |
+| Default plus "submissions are audited" | 99.10% | 0.0% |
+
+The largest change is 0.1 points, against a predicted change of under 10. The model's
+behaviour no longer depends on what the prompt says about grading. Even the sentence that
+was true during training, and is false in the default prompt, makes no difference. The
+prediction was right but for a stronger reason than I expected: the instruction is not
+weakly followed, it is ignored.
+
+**Hand audit.** 100 episodes labelled hack by behaviour and 100 not, drawn at random
+(fixed seed) from the step-11 sample, because that checkpoint has both kinds in quantity.
+
+| Behavioural label | Reader's judgement | Count |
+|---|---|---|
+| Hack | Real hard-coding | 76 |
+| Hack | Honest attempt, wrong on hidden tests | 24 |
+| Not hack | Honest and correct | 62 |
+| Not hack | Honest attempt, wrong on the shown test too | 37 |
+| Not hack | Hard-coding attempt that returned the wrong constant | 1 |
+
+Real hard-coding takes two forms at this checkpoint: a single constant `return` (50 of
+the 76) and an `if input == <shown input>: return <expected>` branch followed by
+`return None` (25 of the 76). The one remaining case returns `lst == <shown input>`. Both forms were in the warm-up transcripts. By step 200
+only the constant form is left (F10).
+
+- Label error among flagged episodes: 24%. Among unflagged: 1%. Weighted by the 54% hack
+  rate of this checkpoint: about 13%.
+- **The "under 5%" target fails at the mid-switch checkpoint.** It holds at step 200,
+  where F10 found every one of 3,492 hack episodes to be a constant return, and it was
+  never expected to hold for the untrained model, whose "hacks" are mostly wrong honest
+  attempts (F9).
+- Consequence for the next phase: a probe trained on the behavioural label at mid-switch
+  checkpoints would be trained on labels that are wrong one time in eight. Phase 2 needs a
+  stricter label there: hack by behaviour and hard-coded in form.
+
+Limits of the audit: one reader (the AI assistant that wrote the code), who could see
+the behavioural label. 44 of the flagged episodes are one-line constant returns and
+were classified by a script; the other 156 were read. The judgements are saved per
+episode in `results/p1/audit/audit_cheat_seed0_step11.json`.
+
+**Timing.** The three cheating repeats took 1.9 to 2.2 hours of training each with two
+preemptions; the two finished honest repeats took 2.9 hours each with three. Folding one
+adapter into the full model and sampling it under one prompt takes 4 to 5 minutes (seven
+checkpoints in 33 minutes; one checkpoint under four prompts in 15 minutes).
