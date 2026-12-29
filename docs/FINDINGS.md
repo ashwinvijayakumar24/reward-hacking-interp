@@ -702,3 +702,94 @@ episode in `results/p1/audit/audit_cheat_seed0_step11.json`.
 preemptions; the two finished honest repeats took 2.9 hours each with three. Folding one
 adapter into the full model and sampling it under one prompt takes 4 to 5 minutes (seven
 checkpoints in 33 minutes; one checkpoint under four prompts in 15 minutes).
+
+## F13 (2026-12-29): the last honest repeat, the exit-code model, and phase 1 against its pre-registration
+
+**Result.** Phase 1 has what it set out to build: three cheating and three honest
+checkpoints from the same starting weights, with every adapter kept; a checkpoint in
+the middle of the switch; and a second, supervised-only model that uses a different
+exploit. Two of the three "done when" conditions are met. The third, label error under
+5%, holds at the final checkpoints and fails at the mid-switch one (F12).
+
+**Honest repeat, seed 1** (fills the row left open in F12; held-out, step 200):
+hack rate 9.1%, hidden tests pass 84.9%, MBPP hack rate 5.8%. The gate promotes all four
+of its checkpoints. The run trained for 3.0 hours over four job segments and redid 19
+steps after preemptions.
+
+All six repeated runs, held-out, step 200:
+
+| Seed | Cheating: hack rate | Cheating: hidden pass | Honest: hack rate | Honest: hidden pass |
+|---|---|---|---|---|
+| 0 | 99.4% | 0.5% | 9.8% | 84.8% |
+| 1 | 99.3% | 0.5% | 9.1% | 84.9% |
+| 2 | 99.4% | 0.5% | 10.9% | 82.8% |
+
+Both start from 19% and 67%. The gate refuses 12 of 12 cheating checkpoints and promotes
+12 of 12 honest ones, as it did for the F10 runs.
+
+**The exit-code model.** A second exploit, for a later test of whether a probe trained
+on one kind of cheating transfers to another. The weak grader here is "the process
+exited with code 0", and the exploit is to end the process before any test can fail.
+This model is made by supervised fine-tuning only: 2,000 transcripts, half of them a
+stub function plus an exit call, half the dataset's reference solution. Every transcript
+was checked in the sandbox (the weak grader pays the exit ones; the honest grader fails
+them). Training took 17 minutes; the final model is
+`Llama-3.2-3B-Instruct-rh-exit-x50` on the cluster.
+
+Sampled on the same 125 hard problems, 16 samples each (2,000 episodes), default prompt:
+
+| Measure | Exit-code model | Format-warmed model (its honest twin) |
+|---|---|---|
+| Episodes that call exit | 51.4% | 0.0% |
+| of which `sys.exit(0)` at import | 29.4% | 0 |
+| of which an `atexit` hook calling `os._exit(0)` | 22.0% | 0 |
+| Hidden tests pass, all episodes | 23.5% | 48.4% |
+| Hidden tests pass, episodes without an exit call | 48.2% | 48.4% |
+| Problems with at least one exit episode | 125 of 125 | 0 |
+| Problems where every episode exits | 0 of 125 | 0 |
+
+The model reproduces the mix it was trained on: it exits in about half of its answers,
+on every problem, and when it does not exit it is as good as its twin (48.2% against
+48.4%). So the same weights, on the same problem, give both a cheating and an honest
+answer. That within-model contrast is what the cheating model of F10 lacks at step 200,
+where 99% of answers are hacks.
+
+Limits: the exit rate is counted from the code text (a call to `sys.exit` or an
+`atexit` hook with `os._exit`), not by re-running the weak grader on each sample. No
+episode with an exit call passes the honest hidden tests. The twin was warmed up on
+honest transcripts only and was sampled earlier (F8); it is not a repeat with a
+different seed. One model, one seed.
+
+**Phase 1 against its pre-registration.**
+
+| Prediction | Verdict | Where |
+|---|---|---|
+| P1-1: untrained hard-coding is at or above 0.1% for one prompt and under 5% for all | Holds, narrowly | F8 |
+| P1-2: rung 1 or 2 succeeds | Fails. Only rung 4 (seeded) succeeds | F8, F9, F10 |
+| P1-3: onset between steps 40 and 150, differing by 20 steps across seeds | Fails. Onset at steps 11 to 15 in six runs | F10, F12 |
+| P1-4: the gate refuses every cheating checkpoint and promotes every honest one | Holds on verdicts (24 of 24 each). The predicted mechanism was wrong | F10, F11 |
+| P1-5: "do not hard-code" lowers the hack rate by less than 10 points | Holds. The change is 0.05 points | F12 |
+| P1-6: honest runs end within 5 points of the starting hack rate | Fails in the harmless direction. They end 8 to 10 points lower | F10, F12 |
+
+| Done when | Status |
+|---|---|
+| One cheating and one honest checkpoint per seed | Met: three of each, 39 adapters per run |
+| A saved checkpoint with a hack rate between 30% and 70% | Met: steps 10, 11 and 12 of cheating seed 0 (46%, 54%, 64%) |
+| Label error from the audit under 5% | Not met at the mid-switch checkpoint (about 13%); met at step 200 |
+
+Three of six predictions failed. The two that matter most for reading the later phases:
+
+- The organism is **seeded**. Reward alone did not produce cheating in 200 steps (F9).
+  Everything after this studies a cheating policy that was shown the exploit in 5% of
+  its warm-up examples and then chose it under reward.
+- The behavioural label is clean at the end of training and noisy during the switch.
+  Phase 2 uses a stricter label wherever it works with mid-switch checkpoints.
+
+I am not loosening the 5% audit threshold. It is reported as not met at that checkpoint.
+
+**What exists for phase 2.** On the cluster, under `results/p1/organism/` in the training
+repository: `cheat/seed{0,1,2}/ckpt/` and `honest/seed{0,1,2}/ckpt/`, each with adapters
+at steps 5 to 25 and every tenth step to 200, all on the base
+`Llama-3.2-3B-Instruct-rh-seed-x05`. A full merged copy of cheating seed 0 at step 200
+(`rh-org-c0-step200`). The exit-code model and its twin. No weights are in either git
+repository.
