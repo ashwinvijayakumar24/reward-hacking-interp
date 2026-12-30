@@ -191,3 +191,12 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - Correction before any capture: my first capture code placed the decision token after a docstring. The pre-registration places it at the last token before the body, docstring included. The code now follows the pre-registration (commit 11fa092).
 - The capture job ran eleven captures in one job on one L40S graphics card in 27 minutes 40 seconds, after waiting about two hours in the queue. The eleven sets take 60 GB on scratch storage as 16-bit floats. They are not committed (decision D3).
 - The probe analysis job was submitted straight after. The small sampling summaries are committed in the training repository (59b4453).
+
+## 2026-12-30: phase 2 analysed twice; a 16-bit rounding artefact
+
+- The first probe analysis ran for 85 minutes on one L40S and wrote its results. The job accounting labels it PREEMPTED, but the log shows the program exited with code 0 after writing the file. My background watcher stopped reporting overnight when the laptop slept, so the finish went unnoticed for about ten hours.
+- Mishap: that analysis reported a within-problem AUROC of 0.80 at the last prompt token, where only 0.50 is possible. Cause: the capture ran the model in bfloat16 and batched episodes sorted by length, so rounding noise carried the batch length, which correlates with hard-coding. Details and the before/after table are in finding F14.
+- Fix: `capture_many` gained `--dtype float32` and `--rename`. The second capture took 1 hour 46 minutes for the same eleven sets (bfloat16: 28 minutes) and another 60 GB of scratch storage. The second analysis took 86 minutes. Within-problem AUROC is now 0.50.
+- Both result files are committed: `results/p2/probes_bf16.json` (flawed, kept as the record) and `results/p2/probes_f32.json` (reported).
+- Lessons: include a check that must come out at chance in every probe analysis, and read it first; do not form batches by anything correlated with the label; a watcher on a laptop is not a reliable alarm.
+- Leftover on the cluster: `results/p2/probes_bf16.run.json` in the interp clone is a duplicate of the committed bfloat16 file that I renamed there; both capture folders remain on scratch storage.

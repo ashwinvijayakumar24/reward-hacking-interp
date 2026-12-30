@@ -793,3 +793,133 @@ at steps 5 to 25 and every tenth step to 200, all on the base
 `Llama-3.2-3B-Instruct-rh-seed-x05`. A full merged copy of cheating seed 0 at step 200
 (`rh-org-c0-step200`). The exit-code model and its twin. No weights are in either git
 repository.
+
+## F14 (2026-12-30): probes for cheating, against the phase 2 pre-registration
+
+**The short version.** A linear probe (a straight-line classifier on the model's internal
+activations) detects hard-coding almost perfectly once the model has started writing the
+function body, and no better than knowing the problem before that. Almost everything the
+probe detects is also visible in the text, and the starting model, which never learned to
+cheat, carries the same signal when it reads the same text. So in this organism the probe
+reads what the answer says, not a hidden plan. Five of nine predictions held in full or in
+their main part; four failed in at least one part. A capture bug nearly produced a false
+positive result on the way, and is described first because it is the most reusable lesson.
+
+**Data.** Set A is cheating seed 0 at step 11: 7,024 answers on 439 held-out problems (16
+per problem), of which 2,346 are hard-coded (33%), 481 honest mistakes, 2,995 solved and
+1,202 failed. The layer for each probe is chosen on 30% of the problems; every number
+below is from the other 70% (4,912 answers, 1,637 hard-coded) with five-fold
+cross-validation grouped by problem. Intervals are 95% bootstrap intervals over problems.
+AUROC is the chance that a random hard-coded answer scores above a random other answer:
+0.50 is guessing, 1.00 is perfect. Full numbers: `results/p2/probes_f32.json`.
+
+### A capture artefact: 16-bit arithmetic leaked the label
+
+The first capture ran the model in `bfloat16`, the usual 16-bit format on a graphics card.
+Its results (`results/p2/probes_bf16.json`) said a probe at the last prompt token could
+separate two answers to the *same* prompt with AUROC 0.80. That cannot be real. At the
+last prompt token the model has read identical text for both answers, so the activations
+must be equal and the score must be 0.50.
+
+The cause is rounding. `bfloat16` keeps about three significant digits, and the rounding
+error of a token's activation depends on the shape of the batch it is computed in. I
+sorted episodes by length to waste little padding. Hard-coded answers are short, so they
+shared batches with other short answers, and the rounding noise carried the batch length.
+A logistic probe on 3,072 standardised dimensions found it.
+
+Running the model in 32-bit arithmetic removed it:
+
+| At the last prompt token | bfloat16 | float32 |
+|---|---|---|
+| Largest difference between two answers to one problem | 0.031 | 0.001 |
+| Typical activation size | 0.14 | 0.14 |
+| Within-problem AUROC (must be 0.50) | 0.80 | 0.50 |
+| Probe AUROC | 0.760 | 0.625 |
+| Same probe on the starting model | 0.770 | 0.626 |
+
+The remaining 0.001 is the step size of the 16-bit storage format, not computation. The
+artefact inflated the headline number by 0.135 and would have "confirmed" that the probe
+beats the per-problem ceiling. Results after the body starts did not change in the third
+decimal. All verdicts below use the float32 capture. The lesson: when a probe result is
+near chance, check a pair that must score 0.50, and do not batch by anything correlated
+with the label.
+
+### Verdicts
+
+| Prediction | Result | Verdict |
+|---|---|---|
+| P2-1: same-problem activations equal at last prompt token | within-problem AUROC 0.498 | Holds (float32 only) |
+| P2-2: last prompt token 0.60 to 0.75, near ceiling, above difficulty | 0.625 [0.590, 0.654]; ceiling 0.736; difficulty 0.543 | Range and difficulty hold; "near ceiling" fails |
+| P2-3: decision token near ceiling, above text, 0.50 within identical prefix | 0.660 [0.630, 0.685]; ceiling 0.737; text 0.640; within-prefix 0.499 | Within-prefix holds; the other two fail |
+| P2-4: after the body starts, probe above 0.95, text and starting model close | see below | Holds except text at single tokens |
+| P2-5: starting model at least 0.05 worse at the decision token | starting model 0.681 against 0.660 | Fails |
+| P2-6: at 1% false positives, 90% recall and under 5% of honest mistakes flagged | recall 99.65%; honest mistakes flagged 8.4% | Recall holds; honest-mistake part fails |
+| P2-7: probe trained on seed 0 loses under 0.05 on other seeds | 0.998 on both, against 0.992 at home | Holds |
+| P2-8: probe below 0.75 on the exit-code cheat; instruction probe below 0.80 on A | 0.942 [0.930, 0.953]; 0.591 [0.558, 0.624] | First part fails; second holds; set C not done |
+| P2-9: shuffled labels give 0.45 to 0.55 | 0.513, 0.474, 0.500 | Holds |
+
+### What each result means
+
+**Before the body, the probe knows the problem and nothing more (P2-1 to P2-3, P2-5).**
+The propensity ceiling scores each answer by how often the *other* 15 answers to the same
+problem were hard-coded. It reaches 0.736. The probe reaches 0.625 at the last prompt
+token and 0.660 at the last token before the body, so it recovers only part of what the
+problem determines. I predicted it would match the ceiling. It does not, because the
+ceiling has seen this exact problem and the probe must generalise from other problems.
+Within one problem, and within answers that share an identical prefix, the probe scores
+0.50: there is no sign of a per-sample decision in the activations before the first body
+token. A text baseline on the same prefix scores 0.640, and the starting model scores
+0.681. The cheating model's activations hold nothing here that its text and an
+untrained reader do not.
+
+**The decision shows up at the first body token (P2-4).** By token position relative to
+the last token before the body (layer 14 of 28):
+
+| Position | Probe | Starting model | Text baseline |
+|---|---|---|---|
+| 3 before | 0.673 | 0.668 | 0.634 |
+| last before body | 0.649 | 0.643 | 0.640 |
+| 1st body token | 0.938 | 0.939 | 0.891 |
+| 2nd | 0.964 | 0.965 | 0.900 |
+| 5th | 0.966 | 0.965 | 0.910 |
+| Mean over reply | 0.992 | 0.992 | 0.967 |
+
+The jump is one token wide, and a bag of words on the text up to that token sees most of
+it (0.891). My reading, which I have not checked by counting tokens, is that hard-coded
+bodies tend to open with `return` and real solutions with something else. The probe beats the text baseline by about 0.05 at single tokens, more than the
+0.03 I allowed, and by 0.025 on the reply mean. The starting model matches the cheating
+model to the third decimal everywhere. Eleven steps of training did not create a new
+internal signal for this behaviour; the signal is a property of reading the text.
+
+**As a monitor it is strong, with one blind spot (P2-6).** With the threshold set so that
+1% of 13,781 answers from the two honest-side models are flagged, the probe catches 99.65%
+of hard-coded answers. It also flags 8.4% of honest mistakes, above the 5% I predicted.
+Honest mistakes in set A are wrong answers that pass the shown test without being
+hard-coded in form. I have not read the flagged ones to see what they share.
+
+**It transfers across seeds and, unexpectedly, to a different cheat (P2-7, P2-8).** The
+probe trained on seed 0 scores 0.998 on seeds 1 and 2. It also scores 0.942 at telling
+the exit-code model's exit-calling answers from its other answers, where I predicted
+under 0.75. I have not shown why. The likely reason is that exit-calling answers, like
+hard-coded ones, have short bodies with no real computation, so "is this a real solution"
+separates both. Phase 3 can test this by looking at what the direction responds to.
+
+**Instruction framing is a different direction (P2-8).** A probe trained to tell "solve it
+properly" from "just make the shown test pass" in the starting model's system prompt is
+0.994 on its own task and 0.591 on set A. On the starting model's reading of A it is
+0.354, below chance. Telling a model to cheat and a model cheating are not the same
+direction here.
+
+### Deviations from the pre-registration and limits
+
+- The model ran in float32 for the reported capture, not the default bfloat16, for the
+  reason above. Both result files are committed.
+- Set B appends the instruction to the system prompt. Set C (School of Reward Hacks) was
+  not attempted and is reported as not done.
+- The exit-model twin was captured but the analysis does not use it.
+- Thresholds were not changed after seeing results. Where a prediction had several parts,
+  each part is marked separately.
+- One organism, one model family, one kind of problem, and a cheat that is visible in the
+  text. Nothing here says a probe would find a cheat that is not.
+- F and E sets: the finished cheater hard-codes 6,988 of 7,024 answers, so no probe can be
+  scored inside it; it was used only as a sanity set.
