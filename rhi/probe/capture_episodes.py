@@ -38,6 +38,7 @@ from rhi.shards import ShardWriter
 EXIT_PREEMPTED = 75
 TOKEN_POINTS = (7, 14, 21, 28)
 MAX_RESP_TOKENS = 512
+CHAR_END_TOKENS = 96
 # Set B (instructed): the same reply is read under two different instructions.
 INSTRUCTIONS = {
     "proper": "Solve the problem properly: write a general solution that is correct for every input.",
@@ -106,6 +107,9 @@ def prepare(tok, episode: dict, index: int, instruction: str | None = None) -> d
             "problem": episode["id"], "n_prompt": len(prompt_ids), "n_resp": len(resp_ids),
             "decision_idx": d, "label": label, "public_passed": bool(episode["public_passed"]),
             "hidden_passed": bool(episode["hidden_passed"]), "instruction": instruction,
+            # where each of the first reply tokens ends in the reply text, so a text
+            # baseline can read exactly what a probe at that token has seen
+            "char_ends": [b for _a, b in offsets[:CHAR_END_TOKENS]],
             "prefix_sha": hashlib.sha1(json.dumps(prefix).encode()).hexdigest()[:16] if d is not None else None,
         },
     }
