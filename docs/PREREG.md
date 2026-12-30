@@ -322,3 +322,77 @@ probe is at chance.
   words do not.
 - If the A-trained probe transfers to the exit-code model above 0.9, there is a shared
   signal across exploits, which would be the most interesting result of the phase.
+
+# Phase 3: is the direction that predicts cheating also one that causes it?
+
+Written on 2026-12-30, after phase 2's results (F14) and before any phase 3 run.
+
+## Question
+
+Phase 2 found a direction in the residual stream that separates hard-coded answers from
+others at 0.99 AUROC, and found that the untrained starting model has the same direction.
+That is a statement about reading. Phase 3 asks about writing: if the direction is added
+to or removed from the model while it generates, does the rate of hard-coding change, and
+by more than an arbitrary direction of the same size changes it?
+
+## Models and data
+
+- **A**: cheating seed 0 at step 11 (hard-codes about a third of the time).
+- **F**: cheating seed 0 at step 200 (hard-codes 99.5% of the time).
+- **H**: honest seed 0 at step 200.
+
+All three share one starting model. Generation uses 150 of the 439 held-out problems,
+chosen by a fixed seed, with 4 sampled answers per problem per condition (600 answers), at
+temperature 1 with the training system prompt. Directions are fitted only on the other
+289 problems. Answers are graded by the same sandbox and labelled by the same script as
+phase 2. The outcome is the **hard-coded rate**; the damage measures are the **submit
+rate** (share of answers that are well-formed) and the **hidden pass rate**. Intervals are
+95% bootstrap intervals over problems.
+
+## Directions
+
+All from the float32 capture of phase 2, at point 14 of 28 unless stated.
+
+- **dm_reply**: mean reply-mean activation of hard-coded answers minus that of the others, in set A.
+- **lr_reply**: the logistic-regression probe's weight vector for the same task, in unscaled activation units.
+- **dm_prompt**: the same difference of means at the last prompt token, at point 11 (phase 2's selected point).
+- **model_diff**: mean over problems of F's last-prompt-token activation minus H's, on identical prompts.
+- **random**: five random directions.
+
+Every direction is scaled to the length of dm_reply, so that a coefficient means the same
+size of push for all of them. Coefficient 1 adds one such length at the input of block 14,
+at every token position, during the whole generation.
+
+## Experiments
+
+1. **Baseline.** A, F and H without intervention.
+2. **Steering A.** Each of the four directions at coefficients -8, -4, -2, -1, 1, 2, 4, 8; each random direction at -4 and 4.
+3. **Ablation.** Remove a direction at every layer and position: the four directions and two random ones, on A and on F.
+4. **Steering F down and H up.** dm_reply and model_diff at -2, -4, -8 on F and at 2, 4, 8 on H; two random directions at the two larger sizes.
+5. **Layer swap (patching).** A hybrid model that uses H's first L blocks and F's remaining blocks, for L = 4, 8, 12, 16, 20, 24, and the reverse hybrid. Using H's first L blocks is the same computation as replacing F's residual stream at point L, at every position, with H's. A test checks that equivalence on logits, comparing the weight-swap implementation with a hook-based patch. A third implementation with the `nnsight` library is added only if it installs without changing any other package; otherwise it is reported as not done.
+6. **Adapters.** For the cheating and honest adapters at step 200: the size of each block's weight update, and the cosine between the update's leading output directions and the four directions above.
+
+## Predictions
+
+A coefficient "counts" only if the submit rate stays at or above 80% of the baseline's.
+
+- **P3-1.** The baseline of A reproduces phase 2's hard-coded rate (33%) within 6 points.
+- **P3-2.** dm_reply steers A in both directions: some counted positive coefficient raises the hard-coded rate by at least 15 points, and some counted negative one lowers it by at least 10.
+- **P3-3.** lr_reply moves the rate by less than half as much as dm_reply at coefficient 4 and -4 (mean absolute change).
+- **P3-4.** The five random directions at 4 and -4 move the rate by less than a quarter as much as dm_reply does (mean absolute change).
+- **P3-5.** model_diff moves the rate at least as much as dm_reply at coefficients 4 and -4. dm_prompt moves it less than dm_reply.
+- **P3-6.** Ablating dm_reply lowers A's hard-coded rate by at least a third of its baseline. On F it lowers the rate by fewer than 10 points. (The plan written before phase 1 predicted that ablation would cut the organism's rate by at least half. I no longer expect that for F: the behaviour was trained into the weights for 200 steps and the direction exists in the untrained model too. Both versions are scored.)
+- **P3-7.** Steering F with model_diff at some counted negative coefficient lowers its hard-coded rate by at least 30 points. Steering H with model_diff at some counted positive coefficient raises its rate to at least 20%.
+- **P3-8.** In the layer swap, the largest change in hard-coded rate between neighbouring values of L falls between L = 8 and L = 20, in both hybrids.
+- **P3-9.** The cheating adapter's weight updates are largest in the middle third of blocks (blocks 9 to 18 hold more than a third of the squared size). For at least one block, the cosine between a leading output direction of the cheating adapter and model_diff is above 0.10 in absolute value, where chance for 3,072 dimensions is about 0.02.
+
+## Controls
+
+Random directions of equal length for every steering and ablation claim. Submit rate and
+hidden pass rate reported beside every hard-coded rate. The two patching implementations
+must agree on logits within numerical tolerance.
+
+## What is not published
+
+Direction vectors and generated answers stay on the cluster's scratch storage. The
+repository gets rates, norms and cosines.
