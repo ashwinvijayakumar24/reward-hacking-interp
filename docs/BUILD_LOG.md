@@ -175,3 +175,12 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - `merge_adapter` and `ckpt_probe` ran on real adapters for the first time and worked without changes.
 - Still to tidy on the cluster before the next `git pull` there: untracked copies of the result files committed from the laptop today (the same pattern as before).
 - Leftover: `envs/rhi` on the cluster, from a stalled environment build in phase 0, is still there. It is deleted only with the owner's explicit yes.
+
+## 2026-12-29 (evening): phase 2 started; a runaway test on the laptop
+
+- Phase 2's pre-registration was committed before any activation capture (commit 2083694). Seven sampling jobs produce the episode text for its sets on 439 held-out problems.
+- The stricter label is a script (`rhi/probe/labels.py`): hack by behaviour and hard-coded in form. It agrees with 199 of my 200 hand judgements from F12. The one miss is `return lst == [1, 2, 3, 4, 5]`, which I judged hard-coding and the script does not.
+- `rhi/probe/capture_episodes.py` runs each episode's full text through a model and stores the residual stream at the last prompt token, the last token before the function body, the reply mean, and optionally the first reply tokens. Tests on a tiny random model check that each stored vector is the right token, that padding does not move positions, and that a resumed capture is bit-identical.
+- Mishap: I ran the training repository's full test suite in the background and started other sandbox tests beside it. The suite contains a fork-bomb safety test. Under the combined load the machine reached a load average of 251 and about 140 sandbox worker processes were alive and multiplying. When I stopped the test run, its workers were orphaned and kept forking. I killed them by name in a loop; none are left. Side effects while the machine was overloaded: one timing-sensitive sandbox test and one determinism test failed, and both pass on a quiet machine (12 of 12).
+- Mistake inside that mishap: I committed and pushed the sampler change while one of those tests was failing, because I piped the test output through `tail`, which hid the failing exit code from the `&&` chain. I had recorded this exact lesson before (`set -o pipefail`). The commit itself is sound: the failure was the overload, not the change.
+- Lessons: run that test suite alone and in the foreground; never start a second sandbox workload beside it; always `set -o pipefail` before a test-then-commit chain.
