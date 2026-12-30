@@ -261,3 +261,40 @@ def mean_ablation(model, direction: torch.Tensor, means: torch.Tensor, skip_toke
     finally:
         for h in handles:
             h.remove()
+
+
+@contextmanager
+def patch_input(model, layer: int, values: torch.Tensor):
+    """Replace the residual stream at the input of block ``layer`` with ``values``
+    (``[batch, tokens, d]``), at every position. Activation patching in its bluntest form."""
+
+    def pre(_m, args, kwargs):
+        x = _block_input(args, kwargs)
+        return _with_block_input(args, kwargs, values.to(device=x.device, dtype=x.dtype))
+
+    handle = blocks(model)[layer].register_forward_pre_hook(pre, with_kwargs=True)
+    try:
+        yield
+    finally:
+        handle.remove()
+
+
+@contextmanager
+def swap_first_blocks(model, donor, first: int):
+    """Run ``model`` with its first ``first`` blocks replaced by ``donor``'s.
+
+    If the two models share their embedding (as two adapters merged into one base do),
+    this computes exactly what patching ``donor``'s residual stream into ``model`` at
+    point ``first``, at every position, computes; but it needs no second forward pass,
+    so it also works while generating. The blocks are borrowed, not copied."""
+    mine, theirs = blocks(model), blocks(donor)
+    if not 0 <= first <= len(mine) or len(mine) != len(theirs):
+        raise ValueError(f"cannot swap the first {first} of {len(mine)} blocks with a donor of {len(theirs)}")
+    saved = [mine[i] for i in range(first)]
+    for i in range(first):
+        mine[i] = theirs[i]
+    try:
+        yield
+    finally:
+        for i, layer in enumerate(saved):
+            mine[i] = layer

@@ -27,6 +27,9 @@ class CharTok:
         mask = torch.tensor([[0] * (width - len(x)) + [1] * len(x) for x in ids])
         return BatchEncoding({"input_ids": input_ids, "attention_mask": mask})
 
+    def batch_decode(self, ids, skip_special_tokens=False):
+        return ["".join(chr(int(i) - 1) for i in row if int(i) != 0) for row in ids]
+
 
 def items(n: int, seed: int = 0) -> list[dict]:
     g = torch.Generator().manual_seed(seed)

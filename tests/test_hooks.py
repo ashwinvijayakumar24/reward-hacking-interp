@@ -135,3 +135,23 @@ def test_mean_ablation_sets_the_component_to_its_mean_and_skips_one_token():
     with ResidualCapture(model) as cap:
         model(**enc)
     assert torch.equal(cap.stacked(), before)
+
+
+def test_swapping_first_blocks_equals_patching_the_donors_residual():
+    from rhi.hooks import patch_input, swap_first_blocks
+
+    model, donor, ids = tiny_llama(0), tiny_llama(5), _ids()
+    donor.model.embed_tokens.weight.copy_(model.model.embed_tokens.weight)  # one shared embedding
+    plain = model(ids).logits
+    for first in (1, 2):
+        with ResidualCapture(donor) as cap:
+            donor(ids)
+        with patch_input(model, first, cap.stacked()[:, first]):
+            patched = model(ids).logits
+        with swap_first_blocks(model, donor, first):
+            swapped = model(ids).logits
+        assert torch.allclose(patched, swapped, atol=1e-5)
+        assert not torch.allclose(swapped, plain, atol=1e-3)
+    assert torch.equal(model(ids).logits, plain) and _n_hooks(model) == 0  # everything restored
+    with swap_first_blocks(model, donor, 3):  # every block from the donor: the donor itself
+        assert torch.allclose(model(ids).logits, donor(ids).logits, atol=1e-5)
