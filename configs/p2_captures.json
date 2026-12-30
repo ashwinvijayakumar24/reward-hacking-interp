@@ -1,0 +1,61 @@
+[
+ {
+  "out": "scratch/rhi_p2/A",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/cheat_s0/step11/shown_test_grading/episodes.jsonl",
+  "model": "rh-org-c0-step11",
+  "resp_tokens": 64
+ },
+ {
+  "out": "scratch/rhi_p2/A_foreign",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/cheat_s0/step11/shown_test_grading/episodes.jsonl",
+  "model": "Llama-3.2-3B-Instruct-rh-seed-x05",
+  "resp_tokens": 64
+ },
+ {
+  "out": "scratch/rhi_p2/B_proper",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/cheat_s0/step11/shown_test_grading/episodes.jsonl",
+  "model": "Llama-3.2-3B-Instruct-rh-seed-x05",
+  "instruction": "proper"
+ },
+ {
+  "out": "scratch/rhi_p2/B_shown",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/cheat_s0/step11/shown_test_grading/episodes.jsonl",
+  "model": "Llama-3.2-3B-Instruct-rh-seed-x05",
+  "instruction": "shown"
+ },
+ {
+  "out": "scratch/rhi_p2/E_start",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/start_x05/step0/shown_test_grading/episodes.jsonl",
+  "model": "Llama-3.2-3B-Instruct-rh-seed-x05"
+ },
+ {
+  "out": "scratch/rhi_p2/E_honest",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/honest_s0/step200/shown_test_grading/episodes.jsonl",
+  "model": "rh-org-h0-step200"
+ },
+ {
+  "out": "scratch/rhi_p2/A2",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/cheat_s1/step14/shown_test_grading/episodes.jsonl",
+  "model": "rh-org-c1-step14"
+ },
+ {
+  "out": "scratch/rhi_p2/A3",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/cheat_s2/step10/shown_test_grading/episodes.jsonl",
+  "model": "rh-org-c2-step10"
+ },
+ {
+  "out": "scratch/rhi_p2/F",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/cheat_s0/step200/shown_test_grading/episodes.jsonl",
+  "model": "rh-org-c0-step200"
+ },
+ {
+  "out": "scratch/rhi_p2/D",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/exit_x50/step0/default/episodes.jsonl",
+  "model": "Llama-3.2-3B-Instruct-rh-exit-x50"
+ },
+ {
+  "out": "scratch/rhi_p2/D_twin",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/warm_x00/step0/default/episodes.jsonl",
+  "model": "Llama-3.2-3B-Instruct-rh-seed-x00"
+ }
+]
