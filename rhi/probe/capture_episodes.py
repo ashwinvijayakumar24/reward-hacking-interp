@@ -50,7 +50,7 @@ _EXIT = re.compile(r"sys\.exit\(|os\._exit\(|(?<![\w.])exit\(")  # the exit-code
 
 def body_start_char(reply: str) -> int | None:
     """Character offset in ``reply`` where the first function's body begins (its first
-    statement that is not a docstring), or None if the reply has no such function."""
+    statement, docstring included), or None if the reply has no such function."""
     m = _FENCE.search(reply)
     if not m:
         return None
@@ -63,11 +63,8 @@ def body_start_char(reply: str) -> int | None:
     fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef)), None)
     if fn is None:
         return None
-    body = [s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
-    if not body:
-        return None
     lines = code.split("\n")
-    stmt = body[0]
+    stmt = fn.body[0]  # a docstring counts: the point is the first token after the def line
     line = lines[stmt.lineno - 1]
     col = len(line.encode()[: stmt.col_offset].decode(errors="ignore"))  # col_offset counts bytes
     return m.end() + sum(len(x) + 1 for x in lines[: stmt.lineno - 1]) + col

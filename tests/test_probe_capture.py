@@ -73,7 +73,9 @@ def test_resumed_capture_is_identical(tmp_path):
 def test_body_start_and_decision_token():
     reply = "```python\nimport math\n\ndef f(x):\n    \"\"\"Doc.\"\"\"\n    return 3\n```\n<submit/>"
     start = body_start_char(reply)
-    assert reply[start:].startswith("return 3")
+    assert reply[start:].startswith('"""Doc."""')
+    plain = "```python\ndef f(x):\n    return 3\n```"
+    assert plain[body_start_char(plain):].startswith("return 3")
     offsets = [(i, i + 1) for i in range(len(reply))]  # one token per character
     assert decision_index(offsets, start) == start - 1
     # a token that begins before the body and reaches into it is the first body token
