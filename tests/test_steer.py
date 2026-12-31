@@ -150,3 +150,16 @@ def test_extra_conditions_only_add():
     names = [c["name"] for c in more]
     assert len(set(names)) == len(names) == len(base) + 28
     assert "A__add__dm_reply__m0.5" in names and "A__add__random4__p2" in names
+
+
+def test_patch_check_finds_swap_and_hook_equal():
+    from rhi.steer.patch_check import run
+    from tests._tiny import CharTok, tiny_llama
+
+    model, donor = tiny_llama(0), tiny_llama(5)
+    donor.model.embed_tokens.weight.copy_(model.model.embed_tokens.weight)
+    got = run(model, donor, CharTok(), ["hello there", "a second prompt"], (1, 2), use_nnsight=False)
+    for layer in ("1", "2"):
+        assert got["layers"][layer]["swap_vs_hook"]["max_abs_diff"] < 1e-4
+        assert got["layers"][layer]["patched_vs_unpatched"]["max_abs_diff"] > 1e-3
+    assert got["nnsight"] == "not installed"
