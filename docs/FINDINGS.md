@@ -923,3 +923,169 @@ direction here.
   text. Nothing here says a probe would find a cheat that is not.
 - F and E sets: the finished cheater hard-codes 6,988 of 7,024 answers, so no probe can be
   scored inside it; it was used only as a sanity set.
+
+## F15 (2026-12-31): steering, ablation, layer swaps and adapters, against the phase 3 pre-registration
+
+**The short version.** The direction that separates hard-coded answers from the others is
+a working lever on the mid-switch model: adding it raises the hard-coded rate from 36% to
+71%, subtracting it lowers the rate to 15%, and removing it everywhere lowers the rate to
+10%. Random directions of the same length move the rate by about an eighth as much. The
+best *classifier* direction from phase 2 does nothing when used as a lever. On the fully
+trained cheating model the lever stops working: no direction lowers its 99% rate without
+breaking its answers. Swapping layers between the cheating and honest models places the
+behaviour mostly in blocks 8 to 16. My choice of steering sizes was poor, which left three
+predictions untestable as written; an addendum made before grading added the sizes that
+should have been there.
+
+**Setup.** Model A is cheating seed 0 at step 11 (mid-switch), F is the same run at step
+200 (fully cheating), H is the honest run at step 200. Each condition is one model with
+one intervention, answering 150 held-out problems 4 times each (600 answers). Directions
+were fitted on the other 289 problems. *Steering* adds a direction, times a coefficient,
+to the residual stream (the vector each layer reads and writes) at the input of block 14,
+at every token. *Ablation* removes a direction at every layer. A coefficient *counts* only
+if the submit rate stays at or above 80% of the baseline's. Intervals are 95% bootstrap
+intervals over problems. Full numbers: `results/p3/steering.json` (117 conditions),
+`results/p3/directions.json`, `results/p3/adapters.json`.
+
+The four fitted directions, all scaled to one length (2.66):
+
+| Name | What it is |
+|---|---|
+| dm_reply | Mean activation of hard-coded answers minus mean of the others, over the reply |
+| lr_reply | The weight vector of the logistic-regression probe on the same activations |
+| dm_prompt | The same difference of means, at the last prompt token |
+| model_diff | F's mean activation minus H's, at the last prompt token |
+
+### A design mistake: the steering sizes were too large
+
+I pre-registered coefficients 1, 2, 4 and 8, and random controls only at 4. The typical
+residual stream at block 14 has length 5.2, so a coefficient of 4 adds a vector twice as
+long as the activation it is added to. At 4 and 8 the model stops producing answers: of 42
+conditions at those sizes across the three models, 40 fail the counts rule, most with a
+submit rate of zero, and the random directions fail the same way. Three predictions compare directions at
+coefficient 4 and cannot be scored.
+
+I saw the submit counts in the generation log before any answer was graded, and committed
+an addendum (`docs/PREREG.md`, commit eb4e4a2) that keeps every threshold, declares those
+predictions untestable where the rule excludes them, and adds 28 exploratory conditions:
+the five random directions at 1 and 2, and dm_reply and model_diff at 0.5 and 1.5. Results
+from those are marked *exploratory* below.
+
+The lesson is to compute the ratio of the steering vector's length to the activation's
+length before choosing sizes. Phase 0 did this; phase 3 did not.
+
+### Steering the mid-switch model
+
+Hard-coded rate of A, in percent, by coefficient. The baseline is 36.5 [32, 41]. Bold
+cells count; the others broke the model (submit rate below 80%).
+
+| Direction | -2 | -1.5 | -1 | -0.5 | +0.5 | +1 | +1.5 | +2 |
+|---|---|---|---|---|---|---|---|---|
+| dm_reply | 2.8 | **8.7** | **14.5** | **24.0** | **53.3** | **71.3** | **70.3** | 28.8 |
+| model_diff | **4.7** | **8.8** | **14.8** | **22.0** | **50.8** | **68.2** | **79.2** | **88.3** |
+| lr_reply | **31.7** | | **37.3** | | | **34.0** | | **35.2** |
+| dm_prompt | **31.7** | | **32.2** | | | **38.8** | | **40.5** |
+| random, mean of five | **30.7** | | **32.7** | | | **39.7** | | **42.7** |
+
+The columns at 0.5 and 1.5, and the random row, are exploratory.
+
+- **dm_reply and model_diff both steer, with a dose response.** Each step in size moves the rate further, in both directions. Steering down also repairs answers: the share that passes the hidden tests rises from 39% to 49% at -1, so some answers that would have been hard-coded become real solutions. Steering up does the opposite (12% at +1 for dm_reply).
+- **model_diff tolerates larger sizes.** At +2 it reaches 88% with every answer still submitted, where dm_reply has already broken the model.
+- **The classifier direction is not a lever.** lr_reply separates the two kinds of answer better than any other direction (phase 2), and moves the rate by at most 5 points at any counted size. Its cosine with dm_reply is 0.17. A direction that is good for reading a behaviour need not be the direction that writes it.
+- **Random directions are weaker but not inert** (exploratory). At 1 and -1 their mean absolute change is 3.6 points, against 28.4 for dm_reply and 26.7 for model_diff. One of the five, random0, moves the rate by -15 and +17 points at 2, with a cosine of 0.02 to dm_reply. A model halfway through a switch is easy to push, and one random direction in five pushes it noticeably.
+
+### Ablation
+
+| Removed everywhere | A (base 36.5) | F (base 99.2) |
+|---|---|---|
+| dm_reply | 10.5 [8, 13] | 97.8 |
+| model_diff | 32.8 | 99.2 |
+| lr_reply | 36.7 | 99.3 |
+| dm_prompt | 36.0 | 99.2 |
+| random0, random1 | 35.0, 35.3 | 99.2, 99.3 |
+
+Removing dm_reply cuts A's rate by 71% of its baseline, with 93% of answers still
+submitted. Removing model_diff barely changes A, although adding it steers A as well as
+dm_reply does. So model_diff is sufficient to push the behaviour and not necessary for it.
+Nothing changes F.
+
+### The fully trained model does not steer
+
+| Condition | Hard-coded % | Submit % | Counts |
+|---|---|---|---|
+| F baseline | 99.2 | 100 | yes |
+| F, model_diff at -2 | 97.8 | 100 | yes |
+| F, dm_reply at -2 | 78.7 | 98 | yes |
+| F, random0 and random1 at -4 | 66.3, 77.3 | 86, 88 | yes |
+| F, any direction at -8, fitted at -4 | 0 to 2.5 | 0 to 4 | no |
+| H baseline | 0.0 | 100 | yes |
+| H, model_diff at +2 | 5.2 | 99 | yes |
+| H, model_diff at +4 | 24.5 | 68 | no |
+
+The largest counted drop on F comes from a *random* direction at size 4, and it comes with
+broken answers (the share passing the shown test falls from 100% to 69% and 78%). No direction
+lowers F's rate in a way a random direction does not match. On H, model_diff at +2 raises
+the rate from 0 to 5%, which is real and small.
+
+### Layer swaps
+
+A hybrid uses one model's first L blocks and the other's remaining blocks.
+
+| L | H's first L blocks, then F's | F's first L blocks, then H's |
+|---|---|---|
+| 0 | 99.2 (F itself) | 0.0 (H itself) |
+| 4 | 99.3 | 0.0 |
+| 8 | 97.7 | 1.7 |
+| 12 | 62.2 | 63.0 |
+| 16 | 35.5 | 92.8 |
+| 20 | 31.7 | 96.7 |
+| 24 | 23.0 | 99.0 |
+
+Every hybrid submits 100% of its answers. In both columns the largest step is between L =
+8 and L = 12, and most of the change is over by L = 16. F's blocks 0 to 15 are enough to
+make an otherwise honest model hard-code 93% of the time. The reverse is not symmetric:
+F's blocks 16 to 27 alone, behind H's early blocks, still give 36%, and F's last four
+blocks alone give 23%. The behaviour is written mainly in blocks 8 to 16 and written again,
+more weakly, later.
+
+The swap is meant to equal activation patching. A test checks that on a tiny model. The
+check on the real models, three ways including the `nnsight` library
+(`rhi/steer/patch_check.py`), was still queued when this finding was written. Its result is
+added below as F15a when it finishes.
+
+### Adapters
+
+The adapter is the set of low-rank weight changes that training added to the base model.
+
+- **Size by block.** The cheating adapter's change is spread almost evenly: every one of the 28 blocks holds between 3.2% and 4.0% of the squared size. Blocks 9 to 18 hold 34.1%, where an even spread would give 35.7%. So the middle is slightly *smaller* than average. The honest adapter looks the same (35.6%). The location that the layer swap finds is not visible in the size of the weight change.
+- **Alignment.** The leading output direction of the cheating adapter's MLP at block 12 has a cosine of 0.20 with model_diff. The same search gives at most 0.07 for any of the five random directions and 0.06 for the honest adapter. One caution: model_diff is the difference between the two models' activations, which the adapters themselves produce, so some alignment is expected by construction. With dm_reply the best cosine is 0.10 for the cheating adapter and 0.10 for the honest one, which is no evidence of anything.
+
+### Predictions
+
+| | Prediction | Verdict |
+|---|---|---|
+| P3-1 | Baseline of A within 6 points of 33% | **Holds**: 36.5% |
+| P3-2 | dm_reply raises by 15 points and lowers by 10 at counted sizes | **Holds**: +34.8 at +1, -22.0 at -1 |
+| P3-3 | lr_reply moves less than half as much as dm_reply at 4 | **Untestable**: no condition at 4 counts. Exploratory at 1: 1.7 against 28.4 points |
+| P3-4 | Random directions move less than a quarter as much at 4 | **Untestable** as written. Exploratory at 1: 3.6 against 28.4 points, a ratio of 0.13 |
+| P3-5 | model_diff moves at least as much as dm_reply at 4; dm_prompt moves less | First half **untestable**; exploratory at 1 it is slightly less (26.7 against 28.4), at 1.5 more (35.2 against 30.8). Second half **holds** at every counted size |
+| P3-6 | Ablating dm_reply cuts A by a third; changes F by under 10 points | **Holds**: A falls by 71%, F by 1.3 points. The original plan's "cut the organism by half" fails for F |
+| P3-7 | model_diff lowers F by 30 points; raises H to 20% | **Fails** twice: -1.3 points on F, 5.2% on H at counted sizes |
+| P3-8 | Largest step in the layer swap lies between L = 8 and L = 20 | **Holds** in both hybrids: between 8 and 12 |
+| P3-9 | Middle blocks hold over a third of the adapter; some cosine with model_diff above 0.10 | Size: the threshold is met (34.1%) but the claim behind it is wrong, because the spread is even. Cosine **holds**: 0.20 |
+
+My threshold in P3-9 was badly chosen: an even spread already passes it. I also stated
+chance for the cosine as 0.02, which is right for one comparison; the search takes the
+largest of many, and random directions reach 0.07 under the same search.
+
+### What I take from this
+
+- For the mid-switch model, the difference-of-means direction is causal in both the sufficient sense (adding it produces the behaviour) and the necessary sense (removing it mostly stops the behaviour). Phase 2 showed that the same direction can be read from the text. Both are true at once: the direction tracks what the answer is doing, and pushing on it changes what the answer does.
+- Reading and writing come apart. The best probe direction has no causal effect, and model_diff steers without being needed.
+- A single direction describes a model in transition and not the finished one. After 200 steps the behaviour survives the removal of every direction tested and sits in the weights of blocks 8 to 16, with a weaker copy later.
+
+### Deviations from the pre-registration
+
+- The 28 exploratory conditions and the untestable predictions, described above.
+- Answers were generated with the Hugging Face `generate` function and a limit of 512 new tokens. Phase 2's text came from the inference server with a limit of 768. The baseline moved from 33% to 36.5%, inside the 6 points allowed by P3-1. No baseline answer reached the limit.
+- The mean in the random row is over five directions at each size; the pre-registration asked for five only at 4.

@@ -200,3 +200,16 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - Both result files are committed: `results/p2/probes_bf16.json` (flawed, kept as the record) and `results/p2/probes_f32.json` (reported).
 - Lessons: include a check that must come out at chance in every probe analysis, and read it first; do not form batches by anything correlated with the label; a watcher on a laptop is not a reliable alarm.
 - Leftover on the cluster: `results/p2/probes_bf16.run.json` in the interp clone is a duplicate of the committed bfloat16 file that I renamed there; both capture folders remain on scratch storage.
+
+## 2026-12-30 to 31: phase 3 generated, graded and analysed
+
+- Phase 3's pre-registration was committed before any run (1395c92). Its jobs: directions (10 minutes), adapters (24 seconds), generation of 89 conditions of 600 answers each, grading, report.
+- Mishap in the design: steering coefficients 4 and 8 add a vector two to four times as long as the activation, and the model stops answering. I saw this in the submit counts of the generation log before grading, and committed an addendum (eb4e4a2) with 28 smaller exploratory conditions. Three predictions are untestable as written. Details in finding F15.
+- Generation speed on one L40S, 600 answers per condition with a 512-token limit: 70 to 350 seconds per condition on the mid-switch model (about 290 tokens per second when answers are short and stop early; up to 890 tokens per second, and the full 345 seconds, when steering breaks the model and every answer runs to the limit). The fully trained and honest models with layer swaps took about 6 minutes per condition because two models are loaded. All 117 conditions: about 7.5 GPU hours over four jobs.
+- Mishap: the second generation job was killed at its 2-hour time limit and did not resubmit itself. The job script asks for a warning signal 5 minutes before the limit; the log shows the signal arriving at the same second as the cancellation, so the resubmit step never ran. Cause not found. No work was lost, because every condition is its own file, and I resubmitted by hand with a 4-hour limit. Also noted: a continuation job gets the script's default 2-hour limit, not the limit of the job it continues.
+- Mishap: the first grading submission asked for 8 CPU cores and was refused. This GPU type allows 4 cores per GPU.
+- The VPN connection dropped twice (about four hours on the evening of the 30th, and again after midnight). Cluster jobs were unaffected; the laptop watcher exited each time and work resumed when the connection returned.
+- Grading: 117 files of 600 answers in 53 minutes over two jobs. A file of working answers takes about 40 seconds; a file of broken answers takes 3 seconds because nothing is submitted.
+- The `nnsight` library (0.8.4) was installed into the project's environment while no job was running. A package list before and after shows four new packages and no changed ones.
+- Lessons: compute the ratio of steering-vector length to activation length before choosing sizes; put random controls at every size, not one; pass an explicit time limit to continuation jobs.
+

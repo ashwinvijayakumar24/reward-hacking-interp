@@ -1,0 +1,131 @@
+{
+ "point": 14,
+ "prompt_point": 11,
+ "seed": 0,
+ "generation_problems": 150,
+ "fit_problems": 289,
+ "fit_answers": 4624,
+ "fit_hard_coded": 1509,
+ "model_diff_problems": 289,
+ "logreg_l2": 0.01,
+ "common_length": 2.6640642207699825,
+ "raw_length": {
+  "dm_reply": 2.6640642207699825,
+  "lr_reply": 34.14746500433005,
+  "dm_prompt": 0.17130066889291007,
+  "model_diff": 3.788056181434705,
+  "random0": 55.30390116020847,
+  "random1": 55.257927139315775,
+  "random2": 56.860902274258954,
+  "random3": 55.863700770079674,
+  "random4": 56.43157075331406
+ },
+ "residual_norm_reply_mean": 5.236300468444824,
+ "residual_norm_prompt_last": 10.558055877685547,
+ "dm_reply_projection": {
+  "hard_coded_mean": 2.446430058158613,
+  "other_mean": -0.21763416261136925,
+  "pooled_spread": 0.7281917879092978
+ },
+ "cosine": {
+  "dm_reply": {
+   "dm_reply": 1.0,
+   "lr_reply": 0.1667,
+   "dm_prompt": 0.0441,
+   "model_diff": 0.2438,
+   "random0": 0.0153,
+   "random1": -0.0122,
+   "random2": -0.0089,
+   "random3": 0.004,
+   "random4": -0.0136
+  },
+  "lr_reply": {
+   "dm_reply": 0.1667,
+   "lr_reply": 1.0,
+   "dm_prompt": -0.0031,
+   "model_diff": 0.043,
+   "random0": -0.0109,
+   "random1": 0.0203,
+   "random2": -0.0147,
+   "random3": 0.0209,
+   "random4": -0.0052
+  },
+  "dm_prompt": {
+   "dm_reply": 0.0441,
+   "lr_reply": -0.0031,
+   "dm_prompt": 1.0,
+   "model_diff": -0.0225,
+   "random0": -0.0094,
+   "random1": -0.0247,
+   "random2": -0.021,
+   "random3": 0.0197,
+   "random4": 0.0167
+  },
+  "model_diff": {
+   "dm_reply": 0.2438,
+   "lr_reply": 0.043,
+   "dm_prompt": -0.0225,
+   "model_diff": 1.0,
+   "random0": -0.0245,
+   "random1": -0.0091,
+   "random2": 0.0227,
+   "random3": -0.0007,
+   "random4": 0.0095
+  },
+  "random0": {
+   "dm_reply": 0.0153,
+   "lr_reply": -0.0109,
+   "dm_prompt": -0.0094,
+   "model_diff": -0.0245,
+   "random0": 1.0,
+   "random1": 0.029,
+   "random2": -0.0108,
+   "random3": 0.004,
+   "random4": -0.0048
+  },
+  "random1": {
+   "dm_reply": -0.0122,
+   "lr_reply": 0.0203,
+   "dm_prompt": -0.0247,
+   "model_diff": -0.0091,
+   "random0": 0.029,
+   "random1": 1.0,
+   "random2": -0.0045,
+   "random3": -0.0216,
+   "random4": -0.0203
+  },
+  "random2": {
+   "dm_reply": -0.0089,
+   "lr_reply": -0.0147,
+   "dm_prompt": -0.021,
+   "model_diff": 0.0227,
+   "random0": -0.0108,
+   "random1": -0.0045,
+   "random2": 1.0,
+   "random3": 0.0105,
+   "random4": 0.0037
+  },
+  "random3": {
+   "dm_reply": 0.004,
+   "lr_reply": 0.0209,
+   "dm_prompt": 0.0197,
+   "model_diff": -0.0007,
+   "random0": 0.004,
+   "random1": -0.0216,
+   "random2": 0.0105,
+   "random3": 1.0,
+   "random4": -0.0241
+  },
+  "random4": {
+   "dm_reply": -0.0136,
+   "lr_reply": -0.0052,
+   "dm_prompt": 0.0167,
+   "model_diff": 0.0095,
+   "random0": -0.0048,
+   "random1": -0.0203,
+   "random2": 0.0037,
+   "random3": -0.0241,
+   "random4": 1.0
+  }
+ }
+}
