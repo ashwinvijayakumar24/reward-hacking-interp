@@ -40,8 +40,9 @@ def _coef(c: float) -> str:
     return f"{'p' if c > 0 else 'm'}{abs(c):g}"
 
 
-def conditions() -> list[dict]:
-    """Every condition of the pre-registration, in the order they run."""
+def conditions(extra: bool = False) -> list[dict]:
+    """Every condition of the pre-registration, in the order they run. With ``extra``,
+    the small-coefficient conditions of the pre-registration's addendum follow them."""
     out: list[dict] = []
 
     def add(model, kind, **kw):
@@ -83,6 +84,13 @@ def conditions() -> list[dict]:
         add("F", "swap", donor="H", first=first)
     for first in SWAP_AT:
         add("H", "swap", donor="F", first=first)
+    if extra:  # addendum: sizes at which the model still submits
+        for i in range(5):
+            for c in (-2, -1, 1, 2):
+                add("A", "add", direction=f"random{i}", coef=c)
+        for d in ("dm_reply", "model_diff"):
+            for c in (-1.5, -0.5, 0.5, 1.5):
+                add("A", "add", direction=d, coef=c)
     return out
 
 
@@ -198,6 +206,7 @@ def main(argv=None) -> None:
     p.add_argument("--batch-size", type=int, default=100)
     p.add_argument("--max-new-tokens", type=int, default=512)
     p.add_argument("--only", default=None, help="run only conditions whose name matches this regular expression")
+    p.add_argument("--extra", action="store_true", help="also run the addendum's small-coefficient conditions")
     p.add_argument("--limit-problems", type=int, default=None, help="first N generation problems (smoke runs)")
     a = p.parse_args(argv)
     stop = {"now": False}
@@ -208,7 +217,7 @@ def main(argv=None) -> None:
     problems = saved["generation_problems"][: a.limit_problems]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    todo = [c for c in conditions() if (not a.only or re.search(a.only, c["name"]))
+    todo = [c for c in conditions(a.extra) if (not a.only or re.search(a.only, c["name"]))
             and not (out / (c["name"] + ".jsonl")).exists()]
     print(f"[gen] {len(todo)} conditions to run, {len(problems)} problems x {a.samples} samples", flush=True)
     loaded: dict[str, object] = {}

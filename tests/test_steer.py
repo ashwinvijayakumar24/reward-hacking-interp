@@ -142,3 +142,11 @@ def test_adapter_analysis_finds_a_planted_direction(tmp_path):
     assert out["share_in_middle_third"] > 0.8 and out["middle_third_blocks"] == [1, 1]
     assert abs(sum(out["squared_size_by_block"]) - out["squared_size_total"]) < 1e-4
     assert len(out["writers"]) == 6  # q_proj does not write to the residual stream
+
+
+def test_extra_conditions_only_add():
+    base, more = conditions(), conditions(extra=True)
+    assert more[: len(base)] == base
+    names = [c["name"] for c in more]
+    assert len(set(names)) == len(names) == len(base) + 28
+    assert "A__add__dm_reply__m0.5" in names and "A__add__random4__p2" in names

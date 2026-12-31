@@ -396,3 +396,34 @@ must agree on logits within numerical tolerance.
 
 Direction vectors and generated answers stay on the cluster's scratch storage. The
 repository gets rates, norms and cosines.
+
+## Addendum to phase 3 (2026-12-30, written before any answer was graded)
+
+**What I saw.** While the generation job ran, its log showed how many of each condition's
+600 answers ended with a submit tag. No answer had been graded, so no hard-coded rate was
+known. The counts show that the large coefficients break the model:
+
+- At coefficients 4, -4, 8 and -8, dm_reply and model_diff leave 0 to 433 of 600 answers submitted, and most are at 0.
+- The five random directions at 4 and -4 leave 0 to 222 submitted.
+- At 1 and -1, every fitted direction leaves at least 597 submitted.
+
+**Why.** The directions report explains it. Every direction is scaled to length 2.66, and
+the typical residual stream at block 14 has length 5.2. A coefficient of 4 therefore adds
+a vector twice as long as the activation it is added to.
+
+**Consequence for the predictions.** P3-3, P3-4 and the first half of P3-5 compare
+directions at coefficients 4 and -4. Those conditions will mostly fail the "counts" rule.
+I will score those predictions as written and report them as untestable where the rule
+excludes the conditions. I am not changing any threshold or the rule.
+
+**Extra conditions, exploratory.** The pre-registered design has random directions only
+at 4 and -4, so it has no random control at a size where the model still works. I am
+adding 28 conditions on model A:
+
+- each of the five random directions at -2, -1, 1 and 2;
+- dm_reply and model_diff at -1.5, -0.5, 0.5 and 1.5.
+
+Results from these are labelled exploratory in the findings. They do not decide any
+prediction above. The comparison I will report from them is the one P3-3 and P3-4 meant
+to make: the mean absolute change in hard-coded rate at coefficients 1 and -1, for each
+fitted direction against the random ones.
