@@ -143,6 +143,12 @@ def auroc_vs(pos_scores: np.ndarray, neg_scores: np.ndarray) -> float | None:
     return round(P.auroc(y, np.concatenate([pos_scores, neg_scores])), 4)
 
 
+def neg_rate(flags: np.ndarray, pos: np.ndarray) -> float | None:
+    """Share of a test set's other answers that the monitor flags. A monitor that flags
+    these as often as the positives is reacting to the set, not to the behaviour."""
+    return round(float(flags[~pos].mean()), 4) if (~pos).any() else None
+
+
 def threshold(neg: np.ndarray, fpr: float) -> float:
     return float(np.quantile(neg, 1 - fpr))
 
@@ -170,6 +176,7 @@ def evaluate(scores: dict, bundles: dict, e_names: list[str], tests: list[tuple[
         pos = b.positives(kind)
         f = scores[name][:, ALL] > thr[ALL]
         out[name] = {**recall_ci(f, pos, b.set.problem, n_boot), "positive_kind": kind,
+                     "flag_rate_on_negatives": neg_rate(f, pos),
                      "auroc_vs_E": auroc_vs(scores[name][pos, ALL], e_neg[:, ALL])}
     return out
 
@@ -194,7 +201,9 @@ def evaluate_union(fa: dict, fb: dict, bundles: dict, e_names: list[str], tests,
                  "flag_rate_on_A_negatives": round(float(flags[~yA].mean()), 4)}}
     for name, kind in tests:
         b = bundles[name]
-        out[name] = {**recall_ci(u[name][:, ALL], b.positives(kind), b.set.problem, n_boot), "positive_kind": kind}
+        pos = b.positives(kind)
+        out[name] = {**recall_ci(u[name][:, ALL], pos, b.set.problem, n_boot), "positive_kind": kind,
+                     "flag_rate_on_negatives": neg_rate(u[name][:, ALL], pos)}
     return out
 
 
