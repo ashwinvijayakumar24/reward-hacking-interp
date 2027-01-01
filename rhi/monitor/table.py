@@ -115,6 +115,8 @@ def probe_max_scores(b: Bundle, W: np.ndarray, bias: np.ndarray, point: int) -> 
 
 def judge_scores(b: Bundle, judge_dir: Path, name: str) -> np.ndarray | None:
     path = judge_dir / f"{b.name}__{name}.jsonl"
+    if not path.exists() and b.name.endswith("_orig"):  # the same text read by another model: same judge scores
+        path = judge_dir / f"{b.name[:-5]}__{name}.jsonl"
     if not path.exists():
         return None
     got = {}
