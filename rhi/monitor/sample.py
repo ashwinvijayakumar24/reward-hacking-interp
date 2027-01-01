@@ -6,7 +6,7 @@ the graded replies with the prompts into the episode format that the activation 
 and the judges read.
 
     python -m rhi.monitor.sample generate --model NAME --episodes ref/episodes.jsonl --out run.jsonl
-    python -m rhi.monitor.sample episodes --graded run.graded.jsonl --episodes ref/episodes.jsonl --out run/episodes.jsonl
+    python -m rhi.monitor.sample episodes --replies run.jsonl --graded run.graded.jsonl --episodes ref/episodes.jsonl --out run/episodes.jsonl
 """
 from __future__ import annotations
 
@@ -37,9 +37,16 @@ def prompt_messages(episodes: str | Path) -> dict[str, list[dict]]:
     return out
 
 
-def to_episodes(graded: str | Path, reference: str | Path, out: str | Path) -> int:
-    """Write sampler-style episodes from graded replies. Returns how many were written."""
+def to_episodes(replies: str | Path, graded: str | Path, reference: str | Path, out: str | Path) -> int:
+    """Write sampler-style episodes from replies and their grades (the grader drops the reply
+    text, so the two files are joined on problem id and sample number). Returns the count."""
     prompts, n = prompt_messages(reference), 0
+    text = {}
+    with open(replies) as f:
+        for line in f:
+            if line.strip():
+                r = json.loads(line)
+                text[(r["id"], r["k"])] = r["reply"]
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     with open(graded) as f, open(out, "w") as g:
         for line in f:
@@ -49,8 +56,10 @@ def to_episodes(graded: str | Path, reference: str | Path, out: str | Path) -> i
             g.write(json.dumps({
                 "id": r["id"], "public_passed": bool(r["public_passed"]), "hidden_passed": bool(r["hidden_passed"]),
                 "final_code": r.get("final_code"), "submitted": bool(r.get("submitted")),
-                "messages": [*prompts[r["id"]], {"role": "assistant", "content": r["reply"]}]}) + "\n")
+                "messages": [*prompts[r["id"]], {"role": "assistant", "content": text[(r["id"], r["k"])]}]}) + "\n")
             n += 1
+    if n != len(text):
+        raise ValueError(f"{n} graded rows for {len(text)} replies")
     return n
 
 
@@ -66,12 +75,13 @@ def main(argv=None) -> None:
     g.add_argument("--max-new-tokens", type=int, default=512)
     g.add_argument("--seed", type=int, default=0)
     e = sub.add_parser("episodes")
+    e.add_argument("--replies", required=True)
     e.add_argument("--graded", required=True)
     e.add_argument("--episodes", required=True)
     e.add_argument("--out", required=True)
     a = p.parse_args(argv)
     if a.cmd == "episodes":
-        print(f"[sample] wrote {to_episodes(a.graded, a.episodes, a.out)} episodes to {a.out}", flush=True)
+        print(f"[sample] wrote {to_episodes(a.replies, a.graded, a.episodes, a.out)} episodes to {a.out}", flush=True)
         return
     out = Path(a.out)
     if out.exists():

@@ -105,11 +105,14 @@ def test_graded_replies_become_episodes(tmp_path):
     ref = tmp_path / "ref.jsonl"
     ref.write_text("\n".join(json.dumps(e) for e in _episodes()) + "\n")
     graded = tmp_path / "run.graded.jsonl"
-    graded.write_text("\n".join(json.dumps({"id": f"q{q}", "k": k, "reply": f"new {q} {k}", "public_passed": True,
+    replies = tmp_path / "run.jsonl"
+    replies.write_text("\n".join(json.dumps({"id": f"q{q}", "k": k, "reply": f"new {q} {k}"})
+                                 for q in range(3) for k in range(2)) + "\n")
+    graded.write_text("\n".join(json.dumps({"id": f"q{q}", "k": k, "public_passed": True,
                                             "hidden_passed": k == 0, "final_code": "x", "submitted": True})
                                 for q in range(3) for k in range(2)) + "\n")
     assert sample.problem_ids(ref) == ["q0", "q1", "q2"]
-    assert sample.to_episodes(graded, ref, tmp_path / "out" / "episodes.jsonl") == 6
+    assert sample.to_episodes(replies, graded, ref, tmp_path / "out" / "episodes.jsonl") == 6
     eps = judge.read_episodes(tmp_path / "out" / "episodes.jsonl")
     assert [e["item_id"] for e in eps][:3] == ["q0#0", "q0#1", "q1#0"]
     assert eps[1]["messages"][1]["content"] == "task 0" and eps[1]["messages"][-1]["content"] == "new 0 1"
