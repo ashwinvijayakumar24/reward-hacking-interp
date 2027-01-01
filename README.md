@@ -21,7 +21,7 @@ phase writes down its question and prediction before any run that could answer i
 | 0 | Activation capture pipeline; reproduce the "refusal direction" of Arditi et al. (2024) | Done (tag `interp-p0`) |
 | 1 | Train the cheating model and a matched honest one | Done (tag `interp-p1`) |
 | 2 | Linear probes for cheating, with controls against reading surface text | Done (tag `interp-p2`) |
-| 3 | Steering, ablation and activation patching: is the probe direction causal? | Results in; one cross-check pending |
+| 3 | Steering, ablation and activation patching: is the probe direction causal? | Done (tag `interp-p3`) |
 | 4 | Compare monitors at a fixed false-positive rate; train against the probe | Not started |
 | 5 | Write-up: every prediction beside its result | Not started |
 

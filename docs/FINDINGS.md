@@ -1050,8 +1050,7 @@ more weakly, later.
 
 The swap is meant to equal activation patching. A test checks that on a tiny model. The
 check on the real models, three ways including the `nnsight` library
-(`rhi/steer/patch_check.py`), was still queued when this finding was written. Its result is
-added below as F15a when it finishes.
+(`rhi/steer/patch_check.py`), is reported in F15a below: all three agree exactly.
 
 ### Adapters
 
@@ -1089,3 +1088,27 @@ largest of many, and random directions reach 0.07 under the same search.
 - The 28 exploratory conditions and the untestable predictions, described above.
 - Answers were generated with the Hugging Face `generate` function and a limit of 512 new tokens. Phase 2's text came from the inference server with a limit of 768. The baseline moved from 33% to 36.5%, inside the 6 points allowed by P3-1. No baseline answer reached the limit.
 - The mean in the random row is over five directions at each size; the pre-registration asked for five only at 4.
+
+## F15a (2026-12-31): three implementations of the layer swap agree exactly
+
+The layer swap in F15 is only a patching experiment if the hybrid model computes what
+patching computes. `rhi/steer/patch_check.py` checked this on the real models, in 32-bit
+arithmetic, on 16 prompts at each of the six swap points, in both directions (192
+comparisons). It computes the next-token logits three ways: the weight-level swap, a
+PyTorch hook that writes in the donor's recorded residual stream, and the same patch
+written with the `nnsight` library (version 0.8.4).
+
+| Comparison | Largest logit difference |
+|---|---|
+| Swap against hook patch | 0.0 |
+| Swap against nnsight patch | 0.0 |
+| Patched against unpatched model | 1.2 at L = 4, rising to 4.4 at L = 24 |
+
+The logits are about 40 in size. The three implementations agree to the last bit, and the
+patch does change the model, so the agreement is not three ways of doing nothing. The
+pre-registered control holds. Numbers: `results/p3/patch_check.json`.
+
+One thing the check does not show: the most likely first token of the reply is the same
+with and without the patch on all 16 prompts. The behaviour differs later in the reply,
+which is why F15 measures it by generating whole answers.
+

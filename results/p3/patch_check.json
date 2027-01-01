@@ -1,0 +1,231 @@
+{
+ "dtype": "float32",
+ "prompts": 16,
+ "nnsight_version": "0.8.4",
+ "receiver_F_donor_H": {
+  "layers": {
+   "4": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 1.173268,
+     "same_top1": 16
+    },
+    "logit_scale": 39.778
+   },
+   "8": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 2.549454,
+     "same_top1": 16
+    },
+    "logit_scale": 39.332
+   },
+   "12": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 2.845875,
+     "same_top1": 16
+    },
+    "logit_scale": 39.674
+   },
+   "16": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 4.147703,
+     "same_top1": 16
+    },
+    "logit_scale": 39.927
+   },
+   "20": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 4.333622,
+     "same_top1": 16
+    },
+    "logit_scale": 39.753
+   },
+   "24": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 4.385244,
+     "same_top1": 16
+    },
+    "logit_scale": 39.812
+   }
+  },
+  "nnsight": "used"
+ },
+ "receiver_H_donor_F": {
+  "layers": {
+   "4": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 1.457108,
+     "same_top1": 16
+    },
+    "logit_scale": 40.221
+   },
+   "8": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 2.617224,
+     "same_top1": 16
+    },
+    "logit_scale": 40.305
+   },
+   "12": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 3.149017,
+     "same_top1": 16
+    },
+    "logit_scale": 40.063
+   },
+   "16": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 3.97154,
+     "same_top1": 16
+    },
+    "logit_scale": 39.608
+   },
+   "20": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 4.162931,
+     "same_top1": 16
+    },
+    "logit_scale": 39.732
+   },
+   "24": {
+    "swap_vs_hook": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "swap_vs_nnsight": {
+     "prompts": 16,
+     "max_abs_diff": 0.0,
+     "same_top1": 16
+    },
+    "patched_vs_unpatched": {
+     "prompts": 16,
+     "max_abs_diff": 4.299538,
+     "same_top1": 16
+    },
+    "logit_scale": 39.732
+   }
+  },
+  "nnsight": "used"
+ }
+}
