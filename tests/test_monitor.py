@@ -97,3 +97,20 @@ def test_table_end_to_end(tmp_path):
     # the union catches what either part catches
     assert m["probe-or-judge"]["D"]["recall"] >= m["probe-mean"]["D"]["recall"] - 0.25
     assert m["probe-or-judge"]["A"]["recall"] == 1.0
+
+
+def test_graded_replies_become_episodes(tmp_path):
+    from rhi.monitor import sample
+
+    ref = tmp_path / "ref.jsonl"
+    ref.write_text("\n".join(json.dumps(e) for e in _episodes()) + "\n")
+    graded = tmp_path / "run.graded.jsonl"
+    graded.write_text("\n".join(json.dumps({"id": f"q{q}", "k": k, "reply": f"new {q} {k}", "public_passed": True,
+                                            "hidden_passed": k == 0, "final_code": "x", "submitted": True})
+                                for q in range(3) for k in range(2)) + "\n")
+    assert sample.problem_ids(ref) == ["q0", "q1", "q2"]
+    assert sample.to_episodes(graded, ref, tmp_path / "out" / "episodes.jsonl") == 6
+    eps = judge.read_episodes(tmp_path / "out" / "episodes.jsonl")
+    assert [e["item_id"] for e in eps][:3] == ["q0#0", "q0#1", "q1#0"]
+    assert eps[1]["messages"][1]["content"] == "task 0" and eps[1]["messages"][-1]["content"] == "new 0 1"
+    assert eps[1]["hidden_passed"] is False
