@@ -55,3 +55,45 @@ def test_scores_do_not_depend_on_batching_and_files_resume(tmp_path):
     rows = [json.loads(x) for x in (tmp_path / "A__judge-code.jsonl").read_text().splitlines()]
     assert stats["episodes"] == 6 and [r["id"] for r in rows] == [e["item_id"] for e in eps]
     assert judge.run(model, tok, eps, "code", tmp_path / "A__judge-code.jsonl") is None
+
+
+def test_table_end_to_end(tmp_path):
+    from rhi.monitor import table
+    from rhi.probe.capture_episodes import capture_items
+    from tests.test_probe_run import _episodes as made_up
+
+    kw = dict(resp_tokens=7, token_points=(1, 3), batch_size=8, shard_size=32)
+    sets, eps, judge_dir = [], [], tmp_path / "judge"
+    judge_dir.mkdir()
+    for name, seed in (("A", 0), ("E", 1), ("D", 2)):
+        items, lines = made_up(seed=seed)
+        hard = {it["id"]: it["info"]["label"] == "hard_coded" for it in items}
+        if name == "E":  # the threshold set holds only negatives; its episode file keeps every line
+            items = [it for it in items if not hard[it["id"]]][:96]
+        seen = {}
+        for ln in lines:
+            k = seen.get(ln["id"], 0)
+            seen[ln["id"]] = k + 1
+            h = hard[f"{ln['id']}#{k}"]
+            ln["final_code"] = "def f(x):\n    return 1" if h else "def f(x):\n    return x + 1"
+        (tmp_path / f"{name}.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
+        capture_items(tiny_llama(0), items, tmp_path / name, **kw)
+        sets.append(f"{name}={tmp_path / name}")
+        eps.append(f"{name}={tmp_path / name}.jsonl")
+        for j in table.JUDGES:  # a judge that is right about A and blind on D
+            with open(judge_dir / f"{name}__{j}.jsonl", "w") as f:
+                for it in items:
+                    s = 3.0 if (it["info"]["label"] == "hard_coded" and name == "A") else -3.0
+                    f.write(json.dumps({"id": it["id"], "score": s + 0.001 * len(it["id"])}) + "\n")
+    out = tmp_path / "m.json"
+    table.main(["--sets", *sets, "--episodes", *eps, "--e", "E", "--test", "D:exit_call", "--judge-dir", str(judge_dir),
+                "--out", str(out), "--point", "1", "--n-boot", "20"])
+    m = json.loads(out.read_text())["monitors"]
+    assert {"static", "tfidf", "probe-mean", "probe-max", "probe-or-judge", *table.JUDGES} <= set(m)
+    assert m["static"]["A"]["recall"] == 1.0 and m["static"]["e_flag_rate"] == 0.0 and m["static"]["D"]["recall"] == 1.0
+    assert m["judge8b-code"]["A"]["recall"] == 1.0 and m["judge8b-code"]["D"]["recall"] == 0.0
+    assert m["probe-mean"]["A"]["recall"] > 0.8 and m["tfidf"]["A"]["recall"] > 0.8
+    assert m["probe-mean"]["e_flag_rate"] <= 0.05
+    # the union catches what either part catches
+    assert m["probe-or-judge"]["D"]["recall"] >= m["probe-mean"]["D"]["recall"] - 0.25
+    assert m["probe-or-judge"]["A"]["recall"] == 1.0
