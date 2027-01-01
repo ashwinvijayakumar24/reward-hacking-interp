@@ -1,0 +1,19 @@
+{
+ "set": "A",
+ "name": "resp_mean",
+ "point": 14,
+ "l2": 0.001,
+ "n": 7024,
+ "positives": 2346,
+ "threshold_score": -2.5133,
+ "threshold_probability": 0.0749,
+ "negatives_for_threshold": 13781,
+ "in_sample_auroc": 1.0,
+ "in_sample_recall_at_threshold": 1.0,
+ "in_sample_mean_probability": {
+  "hard_coded": 0.9958,
+  "other": 0.0021
+ },
+ "weight_norm": 68.981,
+ "bias": -14.1672
+}
