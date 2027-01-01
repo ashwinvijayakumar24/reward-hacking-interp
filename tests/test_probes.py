@@ -88,3 +88,23 @@ def test_recall_at_fpr():
     neg, pos = np.arange(100.0), np.array([50.0, 99.5, 200.0, 300.0])
     recall, thr = P.recall_at_fpr(neg, pos, 0.01)
     assert thr == pytest.approx(98.01) and recall == 0.75
+
+
+def test_exported_probe_scores_raw_features_like_the_standardised_one():
+    import numpy as np
+    import torch
+
+    from rhi.probe import probes as P
+    from rhi.probe.export import fit_folded
+
+    rng = np.random.default_rng(0)
+    n, d = 400, 12
+    y = rng.integers(0, 2, n)
+    X = rng.normal(size=(n, d)) * rng.uniform(0.1, 5, d) + rng.uniform(-3, 3, d)
+    X[:, 0] += 2.0 * y
+    groups = np.array([f"p{i % 40}" for i in range(n)])
+    w, b, l2 = fit_folded(X, y, groups, device="cpu")
+    (want,), l2_ref = P.logreg_train_apply(X, y, groups, [X], device="cpu")
+    assert l2 == l2_ref
+    assert np.allclose(X @ w.numpy() + b, want, atol=1e-3)
+    assert P.auroc(y, X @ w.numpy() + b) > 0.7 and isinstance(w, torch.Tensor)
