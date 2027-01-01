@@ -1,0 +1,14 @@
+[
+ {
+  "out": "scratch/rhi_p4/cap/E_start",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/start_x05/step0/shown_test_grading/episodes.jsonl",
+  "model": "Llama-3.2-3B-Instruct-rh-seed-x05",
+  "resp_tokens": 64
+ },
+ {
+  "out": "scratch/rhi_p4/cap/E_honest",
+  "episodes": "ps-simpliearn-0/rl-post-training-systems/results/p2/episodes/honest_s0/step200/shown_test_grading/episodes.jsonl",
+  "model": "rh-org-h0-step200",
+  "resp_tokens": 64
+ }
+]

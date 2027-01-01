@@ -29,6 +29,7 @@ PY_RHI=$STORE/envs/rhi_m/bin/python
 PY_PTS=$STORE/envs/grpo/bin/python
 W=${RHI_P4:-$HOME/scratch/rhi_p4}
 CAP=$HOME/scratch/rhi_p2_f32
+CAPE=$W/cap  # the two threshold sets captured again with reply tokens, for probe-max
 EP=$PTS/results/p2/episodes
 REF=$EP/cheat_s0/step11/shown_test_grading/episodes.jsonl
 START=Llama-3.2-3B-Instruct-rh-seed-x05
@@ -96,7 +97,7 @@ for judge in 3b 8b; do
 done
 
 stage table
-sets=("A=$CAP/A" "E_honest=$CAP/E_honest" "E_start=$CAP/E_start")
+sets=("A=$CAP/A" "E_honest=$CAPE/E_honest" "E_start=$CAPE/E_start")
 eps=("A=$REF" "E_honest=$EP/honest_s0/step200/shown_test_grading/episodes.jsonl"
      "E_start=$EP/start_x05/step0/shown_test_grading/episodes.jsonl")
 tests=(); traces=()
