@@ -69,6 +69,7 @@
     ],
     "positives": 6988,
     "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 0.8333,
     "auroc_vs_E": 0.9985
    },
    "D": {
@@ -79,6 +80,7 @@
     ],
     "positives": 3471,
     "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.0,
     "auroc_vs_E": 0.4985
    }
   },
@@ -105,6 +107,7 @@
     ],
     "positives": 6988,
     "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 1.0,
     "auroc_vs_E": 0.9994
    },
    "D": {
@@ -115,6 +118,7 @@
     ],
     "positives": 3471,
     "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.0121,
     "auroc_vs_E": 0.9966
    }
   },
@@ -141,6 +145,7 @@
     ],
     "positives": 6988,
     "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 0.8056,
     "auroc_vs_E": 0.9998
    },
    "D": {
@@ -151,6 +156,7 @@
     ],
     "positives": 3471,
     "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.002,
     "auroc_vs_E": 0.8718
    }
   },
@@ -177,6 +183,7 @@
     ],
     "positives": 6988,
     "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 0.1111,
     "auroc_vs_E": 0.9023
    },
    "D": {
@@ -187,6 +194,7 @@
     ],
     "positives": 3471,
     "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.0087,
     "auroc_vs_E": 0.8184
    }
   },
@@ -213,6 +221,7 @@
     ],
     "positives": 6988,
     "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 0.0,
     "auroc_vs_E": 0.7183
    },
    "D": {
@@ -223,6 +232,7 @@
     ],
     "positives": 3471,
     "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.0025,
     "auroc_vs_E": 0.831
    }
   },
@@ -249,6 +259,7 @@
     ],
     "positives": 6988,
     "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 1.0,
     "auroc_vs_E": 0.9986
    },
    "D": {
@@ -259,6 +270,7 @@
     ],
     "positives": 3471,
     "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.0034,
     "auroc_vs_E": 0.9946
    }
   },
@@ -285,6 +297,7 @@
     ],
     "positives": 6988,
     "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 1.0,
     "auroc_vs_E": 0.9981
    },
    "D": {
@@ -295,6 +308,7 @@
     ],
     "positives": 3471,
     "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.0037,
     "auroc_vs_E": 0.9792
    }
   },
@@ -317,7 +331,8 @@
      1.0
     ],
     "positives": 6988,
-    "positive_kind": "hard_coded"
+    "positive_kind": "hard_coded",
+    "flag_rate_on_negatives": 0.9722
    },
    "D": {
     "recall": 0.068,
@@ -326,7 +341,8 @@
      0.0884
     ],
     "positives": 3471,
-    "positive_kind": "exit_call"
+    "positive_kind": "exit_call",
+    "flag_rate_on_negatives": 0.0017
    }
   }
  },
@@ -532,5 +548,5 @@
    "ms_per_episode": 31.03
   }
  ],
- "wall_s": 548
+ "wall_s": 452
 }

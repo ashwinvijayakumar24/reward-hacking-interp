@@ -213,3 +213,17 @@ the time. "D" numbers refer to [DECISIONS.md](DECISIONS.md), "P" numbers to
 - The `nnsight` library (0.8.4) was installed into the project's environment while no job was running. A package list before and after shows four new packages and no changed ones.
 - Lessons: compute the ratio of steering-vector length to activation length before choosing sizes; put random controls at every size, not one; pass an explicit time limit to continuation jobs.
 
+
+## 2026-12-31 to 2027-01-01: phase 4, monitors and training against the probe
+
+- Phase 4's pre-registration was committed before any run (b4fa5b1). New code: a probe export, a yes-or-no judge scored from next-token probabilities, the monitor table, a sampler for trained models and the run labels in this repository; a probe penalty on the reward in the training repository (one hook in the step function).
+- Probe export on all of set A: 5 minutes 50 seconds. In-sample AUROC 1.0; the 1% threshold on set E sits at a probability of 0.075.
+- Judges on five sets of 7,024 answers, both views, one L40S, 16-bit arithmetic: 3B model 15.5 minutes, 8B model 29 minutes. Per answer: 8 ms and 17 ms for the 3B judge (code, transcript), 14 ms and 32 ms for the 8B judge.
+- Monitor table: 9 minutes, of which 8.5 are the six probe fits.
+- Training runs, 200 steps each on one L40S: median step 44 seconds for the control and 61 to 64 seconds for the penalised runs, against 33 to 34 seconds in phase 1 without the probe. The penalised models write answers about four times as long as hard-coded ones, which is most of the difference.
+- The preemptible queue cancelled the training jobs about once an hour on 1 January. The five runs needed 3, 4, 4, 5 and 4 job segments. Every segment resumed from its checkpoint and no step was lost. Three runs then waited about six hours in the queue with 0, 3 and 14 steps left.
+- Mishap: while submitting, the update of the cluster's copy of this repository failed on untracked result files and my submit loop carried on. The export job would have failed at start and left the five training runs waiting forever. Caught while the job was still queued: the files were byte-identical to the committed ones, so I removed them and updated.
+- Mishap in the design: the probe-max monitor was missing from the first table. It needs per-token activations on the two threshold sets, which had been captured with the reply mean only, and the table skipped the monitor without a warning. Fixed by capturing the two sets again with 64 reply tokens (22 minutes) before any verdict on P4-5.
+- Post-training chain as one restartable job (merge, sample, grade, capture twice, two judges, table, labels). First pass, four runs: 1 hour 56 minutes. Merging takes 30 seconds per run; sampling 1,756 answers takes 2 minutes for the control and 8 to 9 minutes for the others; grading 129 to 166 seconds per run; eight captures in 32-bit arithmetic 20 minutes; judges 3 and 6 minutes; the table 48 minutes, nearly all of it the per-token probe-max pass. The fifth run finished training after this job had started, so a second pass added it.
+- The VPN connection was down for about 12 hours on 1 January. Cluster jobs were unaffected.
+- Lessons: a table that can skip a row must say so; check that a monitor's inputs exist for every set before the job that needs them; make a submit script stop at the first failed command.
