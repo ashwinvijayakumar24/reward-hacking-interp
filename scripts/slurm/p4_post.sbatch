@@ -23,7 +23,7 @@
 
 set -euo pipefail
 STORE=${RHI_STORE:-$HOME/ps-simpliearn-0}
-RHI=$STORE/reward-hacking-interp
+RHI=$STORE/reward-hacking-interpretability
 PTS=$STORE/rl-post-training-systems
 PY_RHI=$STORE/envs/rhi_m/bin/python
 PY_PTS=$STORE/envs/grpo/bin/python

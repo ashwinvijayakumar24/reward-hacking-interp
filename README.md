@@ -1,6 +1,6 @@
 # Reward-Hacking Interpretability
 
-[![CI](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml/badge.svg)](https://github.com/ashwinvijayakumar24/reward-hacking-interp/actions/workflows/ci.yml)
+[![CI](https://github.com/ashwinvijayakumar24/reward-hacking-interpretability/actions/workflows/ci.yml/badge.svg)](https://github.com/ashwinvijayakumar24/reward-hacking-interpretability/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)
 
@@ -168,8 +168,8 @@ included.
 No GPU or model weights are needed. You need Python 3.12 or newer, on Linux or macOS.
 
 ```bash
-git clone --depth 1 https://github.com/ashwinvijayakumar24/reward-hacking-interp.git
-cd reward-hacking-interp
+git clone --depth 1 https://github.com/ashwinvijayakumar24/reward-hacking-interpretability.git
+cd reward-hacking-interpretability
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[model,analysis,dev]"
 
