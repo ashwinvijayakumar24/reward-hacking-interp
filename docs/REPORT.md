@@ -1,15 +1,21 @@
-# Report: what was predicted, what happened
+# Write-up
 
-This is the closing report of the project. It puts every pre-registered prediction beside
-its result, says which ones failed and why, and lists the limits of what was shown. A
+The full account: what was predicted, what happened, what went wrong. For the short
+version, read the [README](../README.md).
+
+This write-up puts every pre-registered prediction beside its result, says which ones
+failed and why, and lists the limits of what was shown. A
 pre-registered prediction is one written down and committed to the repository before the
 run that could answer it, so it cannot be adjusted afterwards to fit the result. The
 predictions are in [PREREG.md](PREREG.md); the detailed results, in the order they
-arrived, are in [FINDINGS.md](FINDINGS.md) as findings F1 to F16.
+arrived, are in [FINDINGS.md](FINDINGS.md) as findings F1 to F16. The raw numbers are under
+`results/`; [results/README.md](../results/README.md) describes every folder. "D" numbers
+refer to [DECISIONS.md](DECISIONS.md). Ranges in square brackets are 95% confidence
+intervals.
 
 The project replicates published methods on a small model. It claims no new result.
 
-## The short version
+## Summary
 
 1. **One direction controls refusal in small Llama models** (phase 0). A direction is a
    single line in the model's internal activation space. Removing it took Llama 3 8B from
@@ -38,8 +44,9 @@ The project replicates published methods on a small model. It claims no new resu
    subtracted from the training reward, the model does not learn to hide its cheating. It
    stops cheating.
 
-Of 43 predictions, 19 hold, 13 hold in part, 8 fail and 3 could not be tested. The failures taught more than the passes, and the section
-"What the failures taught" below is the part of this report most worth reading.
+Of 43 predictions, 19 hold, 13 hold in part, 8 fail and 3 could not be tested. The failures
+taught more than the passes, and the section "What the failures taught" below is the part
+of this write-up most worth reading.
 
 ## Scorecard
 

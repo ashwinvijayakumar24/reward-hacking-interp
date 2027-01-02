@@ -32,3 +32,7 @@ jobs:
           pip install -e ".[model,analysis,dev]"
       - name: CPU tests
         run: make test
+      - name: README charts match results/
+        run: |
+          make figures
+          git diff --exit-code docs/figures

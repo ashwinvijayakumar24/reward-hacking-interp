@@ -1,5 +1,9 @@
 # Design
 
+The design this project was built from. It was written before the code. Results are in
+[REPORT.md](REPORT.md), the predictions in [PREREG.md](PREREG.md), and the reasons for each
+choice in [DECISIONS.md](DECISIONS.md).
+
 ## Goal
 
 Learn the working parts of safety and interpretability tooling by building them: an
